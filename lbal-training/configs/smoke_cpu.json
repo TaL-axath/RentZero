@@ -1,0 +1,5 @@
+{
+  "extends": "smoke.json",
+  "name": "smoke_cpu",
+  "device": "cpu"
+}

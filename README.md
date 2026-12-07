@@ -1,0 +1,99 @@
+# RentZero · 租神
+
+《幸运房东》（Luck be a Landlord）的纯 Python 规则环境、状态编码、PPO 训练与实时指标看板。
+
+训练环境不依赖 Steam、Godot、游戏安装目录、图形界面或网络。仓库不包含游戏程序、美术、音频、原生脚本、训练日志或模型权重。游戏名称与内容标识归其权利人所有；本项目非官方。规则目标版本为 v1.2.24，随机数流不要求与原游戏逐次一致。
+
+## 安装
+
+从仓库根目录执行。建议 Python 3.11+，实际开发验证使用 Windows / Python 3.14.3 / NumPy 2.4.4 / PyTorch 2.12.0+cu126 / RTX 4060 Ti。Linux 可用相同 Python 入口，但尚未在该平台实测。
+
+```bash
+git clone https://github.com/TaL-axath/RentZero.git
+cd RentZero
+python -m venv .venv
+# Linux/macOS:
+source .venv/bin/activate
+# Windows PowerShell 改为：.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+```
+
+先按 [PyTorch 官方安装选择器](https://pytorch.org/get-started/locally/)选择适配目标机器驱动的 CPU/CUDA wheel，再执行：
+
+```bash
+python -m pip install -r requirements.txt
+python -c "import torch; print(torch.__version__); print('CUDA:', torch.cuda.is_available())"
+```
+
+requirements 是兼容范围，不是所有版本均经验证。迁移现有检查点优先使用与源机器相同的 PyTorch 版本。默认配置要求 CUDA；CPU 联调配置见下文。
+
+## 验证与训练
+
+```bash
+python lbal-env/check_pure_env.py
+python lbal-env/check_pure_episodes.py
+python lbal-env/check_pure_encoding.py
+python lbal-training/check_training.py
+python lbal-training/train.py --config lbal-training/configs/smoke.json --run smoke-001
+python lbal-training/train.py --run ppo-001
+```
+
+整局集成检查中的胜利来自人工加强库存，不代表模型通关率。正式训练使用正常开局。单次只启动一个同名 run；不同机器独立训练请使用不同 run 名称和 seed。
+
+另开终端启动看板：
+
+```bash
+python lbal-training/dashboard.py
+```
+
+浏览器打开 http://127.0.0.1:8772/ ，选中运行，每 3 秒读取真实指标。训练和看板是独立进程；结束浏览器不停止训练。服务器部署时可在本机使用 `ssh -N -L 8772:127.0.0.1:8772 user@server` 转发，不必公开端口。长训可放在 tmux 等持久终端中。
+
+## 跨设备续训
+
+Git 只传源码。将源设备 `lbal-training/runs/<run>/` 中的 **latest.pt 和 config.json** 单独复制到目标设备的 `checkpoints/<run>/`；需要旧曲线时另外复制 metrics.jsonl。检查点用临时文件原子替换，读取已完成的 latest.pt 不需要停止源设备训练。
+
+```bash
+python lbal-training/train.py --config checkpoints/ppo-001/config.json --run ppo-server-001 --resume checkpoints/ppo-001/latest.pt
+```
+
+源运行保存的 config.json 已展开继承，可直接迁移。默认继续原 2500 次更新的总计划；若检查点已到上限可加 `--updates 5000`，但这会按新总长度重算学习率和熵退火日程。续训恢复模型、优化器和更新数，环境从新对局开始，不恢复精确随机轨迹。两台设备的优化结果不会自动合并。
+
+## 更强设备
+
+先跑 `configs/calibrate.json` 标定，再决定是否增大并发。首版是单 GPU、CPU 多进程采样，不支持 DDP 多 GPU。更多显存本身不保证更快，环境模拟和变长状态也可能成为瓶颈。
+
+可新建 `lbal-training/configs/server.json`：
+
+```json
+{
+  "extends": "ppo_4060ti.json",
+  "name": "ppo_server",
+  "seed": 20261208,
+  "num_envs": 64,
+  "workers": 8,
+  "rollout_steps": 64,
+  "minibatch_size": 256,
+  "minibatch_token_budget": 32768
+}
+```
+
+这是未标定的调参示例，每轮仍是 4096 样本；采样段变短会改变 GAE 和辅助标签覆盖，应对照通关率。先保持网络和奖励不变。若改每轮样本数，课程、评测和退火均以 update 计数，应同步调整预算。CPU 联调可继承 smoke.json 并设 `device: "cpu"`；检查点续训请基于其原始 config.json 调整资源参数。
+
+## 文档与范围
+
+- [训练方案、奖励、超参数与指标](lbal-training/README.md)
+- [默认训练配置](lbal-training/configs/ppo_4060ti.json)
+- [纯逻辑规则范围与接口](lbal-env/PURE_LOGIC.md)
+- [状态和动作编码](lbal-env/ENCODING.md)
+
+保留全部 145 种可抽符号、幸运值、胶囊、箭头与箭袋等规则；按约定屏蔽主动操作、Credit Card 扩展选项、Copycat 等范围外物品，具体掩码以规则文档为准。尚未宣称全交互穷举正确或稳定通关。
+
+独立评测使用训练种子之外的种子，每 50 次更新按 F1/F10/F20 各 100 局粗评；最终复测：
+
+```bash
+python lbal-training/evaluate_checkpoint.py --checkpoint lbal-training/runs/ppo-001/best.pt --episodes 1000 --floors 20
+```
+
+## 开发约定
+
+不要将游戏资源、凭据、运行日志和模型权重提交到 Git。修改编码需维护 schema 与检查点兼容性。修改规则后运行集成检查，修改训练后运行 check_training.py 与短程 smoke。原生差分测试工具和完整对照语料保留在开发工作区，不随本次纯运行仓库发布。

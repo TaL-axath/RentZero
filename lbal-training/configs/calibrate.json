@@ -1,0 +1,5 @@
+{
+  "extends": "ppo_4060ti.json", "name": "calibrate", "purpose": "calibration",
+  "updates": 1, "eval_every": 1, "eval_episodes_per_floor": 4,
+  "checkpoint_every": 1
+}

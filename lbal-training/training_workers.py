@@ -1,0 +1,112 @@
+"""CPU actors; deterministic-only UI actions are folded into policy steps."""
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'lbal-env'))
+import multiprocessing as mp
+import random
+import traceback
+import numpy as np
+from pure_env import PureDecisionEnv
+from pure_encoding import StateEncoder
+
+
+def compact(encoder,obs):
+    state=encoder.encode(obs);state.pop('draft_distributions')
+    for token in state['tokens']:
+        token['values']=np.asarray(token['values'],dtype=np.float32)
+        token['value_mask']=np.asarray(token['value_mask'],dtype=np.bool_)
+    return state
+
+
+class Actor:
+    def __init__(self,seed,config):
+        self.rng=random.Random(seed);self.env=PureDecisionEnv();self.encoder=StateEncoder();self.config=config
+    def reset(self,plan):
+        floor=self.rng.choices(plan['floors'],plan['weights'])[0]
+        self.game_seed=self.config.get('environment_seed_offset',0)+self.rng.randrange(500_000_000)
+        self.obs=self.env.reset(seed=self.game_seed,floor=floor,unlocked=True)
+        self.action_count=0;self.rerolls=0;self.removals=0;self.boss_seen=False
+        # The opening spin is mandatory and has no controllable decision.
+        while not self.obs['terminal'] and len(self.obs['actions'])==1:
+            self._step(self.obs['actions'][0])
+        if self.obs['terminal']:raise RuntimeError('Initial forced actions reached terminal unexpectedly')
+        return dict(state=compact(self.encoder,self.obs),summary=self.summary())
+    def summary(self):
+        return {k:self.obs[k] for k in ('phase','floor','coins','rent','rent_paid','spins','spins_left')}
+    def _step(self,action):
+        self.action_count+=1
+        if self.action_count>self.config['max_episode_actions']:raise RuntimeError('Episode action cap exceeded; refusing to relabel truncation as failure')
+        self.rerolls+=action=='reroll';self.removals+=action.startswith('remove:')
+        before=self.obs;self.obs,*_=self.env.step(action,revision=before['revision'])
+        self.boss_seen|=before['boss']['active'] or self.obs['boss']['active']
+        rewards=np.array([float(self.obs['won']),max(0,min(12,self.obs['rent_paid'])-min(12,before['rent_paid']))/12,
+            max(0,before['boss']['hp']-self.obs['boss']['hp'])/before['boss']['max_hp'] if before['boss']['active'] else 0],dtype=np.float32)
+        income=self.obs['coins']-before['coins'] if action=='spin' else None
+        return rewards,income,self.obs['rent_paid']>before['rent_paid']
+    def step(self,action,plan):
+        rewards=np.zeros(3,dtype=np.float32);first_income=None;rent_event=None
+        while True:
+            r,income,paid=self._step(action);rewards+=r
+            if income is not None and first_income is None:first_income=income
+            if paid and rent_event is None:rent_event=1.
+            if self.obs['terminal'] or len(self.obs['actions'])!=1:break
+            action=self.obs['actions'][0]
+        done=self.obs['terminal'];episode=None
+        if done:
+            if rent_event is None:rent_event=float(self.obs['won'])
+            episode=dict(seed=self.game_seed,won=self.obs['won'],phase=self.obs['phase'],floor=self.obs['floor'],rent_paid=self.obs['rent_paid'],spins=self.obs['spins'],actions=self.action_count,boss_entered=self.boss_seen,
+                         rent_gap=max(0,(self.obs['rent'] or 0)-self.obs['coins'])/max(1,self.obs['rent'] or 1),rerolls_used=self.rerolls,removals_used=self.removals,rerolls_left=self.obs['resources']['rerolls'],removals_left=self.obs['resources']['removals'])
+            next_state=self.reset(plan)
+        else:next_state=dict(state=compact(self.encoder,self.obs),summary=self.summary())
+        return dict(next_state,rewards=rewards,done=done,episode=episode,income=first_income,rent_event=rent_event)
+
+
+def worker(connection,seeds,config):
+    try:
+        actors=[Actor(seed,config) for seed in seeds]
+        while True:
+            command,payload=connection.recv()
+            if command=='close':break
+            if command=='reset':result=[a.reset(payload) for a in actors]
+            else:
+                actions,plan=payload;result=[a.step(action,plan) for a,action in zip(actors,actions)]
+            connection.send(('ok',result))
+    except BaseException:connection.send(('error',traceback.format_exc()))
+    finally:connection.close()
+
+
+class VectorActors:
+    def __init__(self,config):
+        self.config=config;self.processes=[];self.connections=[];self.counts=[]
+        seeds=[config['seed']+i*9973 for i in range(config['num_envs'])]
+        if config['workers']==0:self.local=[Actor(s,config) for s in seeds];return
+        ctx=mp.get_context('spawn');self.local=None
+        workers=min(config['workers'],len(seeds));offset=0
+        for i in range(workers):
+            count=len(seeds)//workers+int(i<len(seeds)%workers);parent,child=ctx.Pipe()
+            p=ctx.Process(target=worker,args=(child,seeds[offset:offset+count],config),daemon=True);p.start();child.close()
+            self.processes.append(p);self.connections.append(parent);self.counts.append(count);offset+=count
+    def _receive(self):
+        result=[]
+        for connection in self.connections:
+            status,data=connection.recv()
+            if status!='ok':raise RuntimeError(data)
+            result.extend(data)
+        return result
+    def reset(self,plan):
+        if self.local is not None:return [a.reset(plan) for a in self.local]
+        for c in self.connections:c.send(('reset',plan))
+        return self._receive()
+    def step(self,actions,plan):
+        if self.local is not None:return [a.step(action,plan) for a,action in zip(self.local,actions)]
+        offset=0
+        for c,count in zip(self.connections,self.counts):c.send(('step',(actions[offset:offset+count],plan)));offset+=count
+        return self._receive()
+    def close(self):
+        for c in self.connections:
+            try:c.send(('close',None))
+            except (BrokenPipeError,EOFError,OSError):pass
+        for p in self.processes:
+            p.join(5)
+            if p.is_alive():p.terminate();p.join(5)
+        for c in self.connections:c.close()

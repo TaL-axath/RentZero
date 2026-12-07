@@ -1,0 +1,7291 @@
+{
+  "version": "v1.2.24",
+  "ordinary": 113,
+  "essences": 113,
+  "items": {
+    "adoption_papers": {
+      "kind": "item",
+      "values": [
+        3
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            902
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        }
+      ]
+    },
+    "ancient_lizard_blade": {
+      "kind": "item",
+      "values": [
+        9,
+        1,
+        2,
+        0
+      ],
+      "rarity": "very_rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1121,
+            1122
+          ]
+        }
+      ]
+    },
+    "anthropology_degree": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2817
+          ]
+        }
+      ]
+    },
+    "bag_of_holding": {
+      "kind": "item",
+      "values": [],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            2935,
+            2936
+          ]
+        }
+      ]
+    },
+    "barrel_o_dwarves": {
+      "kind": "item",
+      "values": [
+        7
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            866
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        }
+      ]
+    },
+    "birdhouse": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2811
+          ]
+        }
+      ]
+    },
+    "black_cat": {
+      "kind": "item",
+      "values": [
+        9,
+        13,
+        2
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2798
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1366,
+            1411
+          ]
+        }
+      ]
+    },
+    "black_pepper": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2819
+          ]
+        }
+      ]
+    },
+    "blue_pepper": {
+      "kind": "item",
+      "values": [
+        3,
+        3
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1154,
+            2748
+          ]
+        }
+      ]
+    },
+    "blue_suits": {
+      "kind": "item",
+      "values": [
+        7
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            887,
+            2077,
+            2849
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        }
+      ]
+    },
+    "booster_pack": {
+      "kind": "item",
+      "values": [
+        4,
+        3,
+        1
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            845
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        }
+      ]
+    },
+    "bowling_ball": {
+      "kind": "item",
+      "values": [
+        3
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2801
+          ]
+        }
+      ]
+    },
+    "brown_pepper": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2868
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            759,
+            760
+          ]
+        }
+      ]
+    },
+    "capsule_machine": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            444,
+            466,
+            2679,
+            2680,
+            2719,
+            2720,
+            3888,
+            3889,
+            4881,
+            4882,
+            5070,
+            5071,
+            5152,
+            5153,
+            5206,
+            5207,
+            5234,
+            5235,
+            5452,
+            5453,
+            5460,
+            5461,
+            5473,
+            5474,
+            5582,
+            5583,
+            5614,
+            5615
+          ]
+        }
+      ]
+    },
+    "cardboard_box": {
+      "kind": "item",
+      "values": [
+        1,
+        10
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2080,
+            2855
+          ]
+        }
+      ]
+    },
+    "checkered_flag": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            1385,
+            1386,
+            1393,
+            1394,
+            1395,
+            5165,
+            5166,
+            5175,
+            5176,
+            5188,
+            5189,
+            5543,
+            5544
+          ]
+        }
+      ]
+    },
+    "chicken_coop": {
+      "kind": "item",
+      "values": [
+        3,
+        3,
+        2
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2774
+          ]
+        }
+      ]
+    },
+    "chili_powder": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2847
+          ]
+        }
+      ]
+    },
+    "cleaning_rag": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2689
+          ]
+        }
+      ]
+    },
+    "clear_sky": {
+      "kind": "item",
+      "values": [],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            668,
+            1285,
+            1286,
+            4362
+          ]
+        }
+      ]
+    },
+    "coffee": {
+      "kind": "item",
+      "values": [],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            864
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1121,
+            1122,
+            1151,
+            2833,
+            3128,
+            3129,
+            3130
+          ]
+        }
+      ]
+    },
+    "coin_on_a_string": {
+      "kind": "item",
+      "values": [
+        1,
+        3
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2646
+          ]
+        },
+        {
+          "file": "Reel.gd",
+          "lines": [
+            248,
+            306,
+            307
+          ]
+        }
+      ]
+    },
+    "comfy_pillow": {
+      "kind": "item",
+      "values": [
+        1,
+        1
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Main.gd",
+          "lines": [
+            1784
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1013,
+            3079,
+            3080,
+            3508,
+            3540,
+            3541,
+            3588,
+            3589
+          ]
+        }
+      ]
+    },
+    "compost_heap": {
+      "kind": "item",
+      "values": [
+        3
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            46,
+            2077,
+            2670,
+            2671,
+            2750
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1934
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4762,
+            4763
+          ]
+        }
+      ]
+    },
+    "conveyor_belt": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2764
+          ]
+        }
+      ]
+    },
+    "copycat": {
+      "kind": "item",
+      "values": [],
+      "rarity": "very_rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4987,
+            4988
+          ]
+        }
+      ]
+    },
+    "credit_card": {
+      "kind": "item",
+      "values": [
+        7,
+        17
+      ],
+      "rarity": "very_rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3108
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            714,
+            715,
+            1297,
+            1298
+          ]
+        }
+      ]
+    },
+    "cursed_katana": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4839,
+            4840
+          ]
+        }
+      ]
+    },
+    "cyan_pepper": {
+      "kind": "item",
+      "values": [
+        3,
+        3
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1219,
+            2851
+          ]
+        }
+      ]
+    },
+    "dark_humor": {
+      "kind": "item",
+      "values": [
+        1,
+        3
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            212,
+            252,
+            287,
+            329,
+            3100
+          ]
+        },
+        {
+          "file": "Main.gd",
+          "lines": [
+            1728
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5601,
+            5602
+          ]
+        }
+      ]
+    },
+    "devils_deal": {
+      "kind": "item",
+      "values": [
+        6
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            825
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1115,
+            1116,
+            1148,
+            2833,
+            3117,
+            3118
+          ]
+        }
+      ]
+    },
+    "dishwasher": {
+      "kind": "item",
+      "values": [
+        1,
+        12
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2080,
+            2870
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1273,
+            1274
+          ]
+        }
+      ]
+    },
+    "dwarven_anvil": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2809
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5130,
+            5131
+          ]
+        }
+      ]
+    },
+    "egg_carton": {
+      "kind": "item",
+      "values": [
+        1,
+        6
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2787
+          ]
+        },
+        {
+          "file": "Reel.gd",
+          "lines": [
+            239,
+            299,
+            300,
+            301
+          ]
+        }
+      ]
+    },
+    "fertilizer": {
+      "kind": "item",
+      "values": [
+        50
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2662,
+            2668,
+            2669
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4760,
+            4761
+          ]
+        }
+      ]
+    },
+    "fifth_ace": {
+      "kind": "item",
+      "values": [
+        1,
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5356,
+            5357,
+            5369,
+            5370
+          ]
+        }
+      ]
+    },
+    "fish_bowl": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2787
+          ]
+        },
+        {
+          "file": "Reel.gd",
+          "lines": [
+            276,
+            324,
+            325
+          ]
+        }
+      ]
+    },
+    "flush": {
+      "kind": "item",
+      "values": [
+        12
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            46,
+            230,
+            258,
+            305,
+            347,
+            2707
+          ]
+        },
+        {
+          "file": "Main.gd",
+          "lines": [
+            1746
+          ]
+        },
+        {
+          "file": "Reel.gd",
+          "lines": [
+            257,
+            318,
+            319
+          ]
+        }
+      ]
+    },
+    "four_leaf_clover": {
+      "kind": "item",
+      "values": [
+        4
+      ],
+      "rarity": "very_rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2801
+          ]
+        }
+      ]
+    },
+    "frozen_pizza": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "very_rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2791
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            2911,
+            2914,
+            2916,
+            3646,
+            3647,
+            3651
+          ]
+        }
+      ]
+    },
+    "fruit_basket": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2691
+          ]
+        }
+      ]
+    },
+    "frying_pan": {
+      "kind": "item",
+      "values": [],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2863
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4332,
+            4334,
+            4724
+          ]
+        }
+      ]
+    },
+    "golden_carrot": {
+      "kind": "item",
+      "values": [
+        5,
+        5
+      ],
+      "rarity": "very_rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2654
+          ]
+        }
+      ]
+    },
+    "goldilocks": {
+      "kind": "item",
+      "values": [
+        3
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            871
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        }
+      ]
+    },
+    "grave_robber": {
+      "kind": "item",
+      "values": [
+        66
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2762
+          ]
+        }
+      ]
+    },
+    "gray_pepper": {
+      "kind": "item",
+      "values": [
+        6
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1701,
+            1702
+          ]
+        }
+      ]
+    },
+    "green_pepper": {
+      "kind": "item",
+      "values": [
+        3,
+        3
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1142,
+            2746
+          ]
+        }
+      ]
+    },
+    "guillotine": {
+      "kind": "item",
+      "values": [],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2640,
+            2853
+          ]
+        }
+      ]
+    },
+    "happy_hour": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2807
+          ]
+        }
+      ]
+    },
+    "holy_water": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2805
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5083,
+            5092,
+            5100,
+            5118,
+            5246,
+            5510,
+            5518
+          ]
+        }
+      ]
+    },
+    "horseshoe": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2801
+          ]
+        }
+      ]
+    },
+    "jackolantern": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2767
+          ]
+        }
+      ]
+    },
+    "kyle_the_kernite": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2861
+          ]
+        }
+      ]
+    },
+    "lefty_the_rabbit": {
+      "kind": "item",
+      "values": [
+        10,
+        2
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2839
+          ]
+        }
+      ]
+    },
+    "lemon": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2660
+          ]
+        }
+      ]
+    },
+    "lime_pepper": {
+      "kind": "item",
+      "values": [
+        6
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1709,
+            1710
+          ]
+        }
+      ]
+    },
+    "lint_roller": {
+      "kind": "item",
+      "values": [
+        12
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Reel.gd",
+          "lines": [
+            267,
+            312,
+            313
+          ]
+        }
+      ]
+    },
+    "lockpick": {
+      "kind": "item",
+      "values": [
+        35
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2730
+          ]
+        }
+      ]
+    },
+    "looting_glove": {
+      "kind": "item",
+      "values": [
+        1.5
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2742
+          ]
+        }
+      ]
+    },
+    "lucky_carrot": {
+      "kind": "item",
+      "values": [
+        3,
+        3
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2648
+          ]
+        }
+      ]
+    },
+    "lucky_cat": {
+      "kind": "item",
+      "values": [
+        1.3
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4989,
+            4990,
+            4997,
+            4998,
+            4999
+          ]
+        }
+      ]
+    },
+    "lucky_dice": {
+      "kind": "item",
+      "values": [],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4741
+          ]
+        }
+      ]
+    },
+    "lucky_seven": {
+      "kind": "item",
+      "values": [
+        3,
+        77
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            46,
+            1079,
+            2784
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5065
+          ]
+        }
+      ]
+    },
+    "lunchbox": {
+      "kind": "item",
+      "values": [
+        3
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            876
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        }
+      ]
+    },
+    "maxwell_the_bear": {
+      "kind": "item",
+      "values": [
+        1.5
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2732
+          ]
+        }
+      ]
+    },
+    "mining_pick": {
+      "kind": "item",
+      "values": [
+        10
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2815
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            2095
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5311
+          ]
+        }
+      ]
+    },
+    "mobius_strip": {
+      "kind": "item",
+      "values": [
+        50,
+        7
+      ],
+      "rarity": "very_rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2086,
+            3130,
+            3132
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1950,
+            1951
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            3916
+          ]
+        }
+      ]
+    },
+    "ninja_and_mouse": {
+      "kind": "item",
+      "values": [
+        6
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4835,
+            4836,
+            5052,
+            5053,
+            5054
+          ]
+        }
+      ]
+    },
+    "nori_the_rabbit": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2781
+          ]
+        }
+      ]
+    },
+    "oil_can": {
+      "kind": "item",
+      "values": [
+        5,
+        2
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2793
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            2844,
+            2845,
+            2847,
+            2855,
+            3430
+          ]
+        }
+      ]
+    },
+    "oswald_the_monkey": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2813
+          ]
+        }
+      ]
+    },
+    "piggy_bank": {
+      "kind": "item",
+      "values": [
+        2,
+        2.5
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            46,
+            854,
+            2725
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1117,
+            1118,
+            1149,
+            2833,
+            3120,
+            3121,
+            3122
+          ]
+        }
+      ]
+    },
+    "pink_pepper": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1723,
+            1724
+          ]
+        }
+      ]
+    },
+    "pizza_the_cat": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2835
+          ]
+        }
+      ]
+    },
+    "pool_ball": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1049,
+            2401,
+            2801
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            2369,
+            2373,
+            5074
+          ]
+        }
+      ]
+    },
+    "popsicle": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "very_rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            144,
+            185
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            159,
+            160,
+            166,
+            180,
+            181
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1275,
+            1276
+          ]
+        }
+      ]
+    },
+    "protractor": {
+      "kind": "item",
+      "values": [
+        3
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2791
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            948,
+            1668,
+            1941,
+            1942
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            1283,
+            1284
+          ]
+        }
+      ]
+    },
+    "purple_pepper": {
+      "kind": "item",
+      "values": [
+        5,
+        3
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1171,
+            2796
+          ]
+        }
+      ]
+    },
+    "quigley_the_wolf": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2832
+          ]
+        }
+      ]
+    },
+    "quiver": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5434
+          ]
+        }
+      ]
+    },
+    "rain_cloud": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            207,
+            250,
+            282,
+            324,
+            2734
+          ]
+        },
+        {
+          "file": "Main.gd",
+          "lines": [
+            1723
+          ]
+        }
+      ]
+    },
+    "recycling": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "very_rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2837
+          ]
+        }
+      ]
+    },
+    "red_pepper": {
+      "kind": "item",
+      "values": [
+        5
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1132,
+            2744
+          ]
+        }
+      ]
+    },
+    "red_suits": {
+      "kind": "item",
+      "values": [
+        7
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            893,
+            2077,
+            2849
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        }
+      ]
+    },
+    "reroll": {
+      "kind": "item",
+      "values": [
+        2,
+        3
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Hover Icon.gd",
+          "lines": [
+            479
+          ]
+        },
+        {
+          "file": "Item.gd",
+          "lines": [
+            46,
+            925,
+            1057,
+            1058,
+            1061,
+            2693
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1574
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1698,
+            1741,
+            1742,
+            1745
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            882,
+            885,
+            898,
+            901
+          ]
+        }
+      ]
+    },
+    "ricky_the_banana": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2844
+          ]
+        }
+      ]
+    },
+    "ritual_candle": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2803
+          ]
+        }
+      ]
+    },
+    "rusty_gear": {
+      "kind": "item",
+      "values": [
+        3,
+        2
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            46,
+            1188,
+            2789
+          ]
+        }
+      ]
+    },
+    "shattered_mirror": {
+      "kind": "item",
+      "values": [
+        24,
+        7,
+        1
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2080,
+            2821
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            710,
+            711,
+            1293,
+            1294,
+            3094,
+            3095
+          ]
+        }
+      ]
+    },
+    "shedding_season": {
+      "kind": "item",
+      "values": [
+        15
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2771
+          ]
+        }
+      ]
+    },
+    "shrine": {
+      "kind": "item",
+      "values": [],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2754
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            3200
+          ]
+        }
+      ]
+    },
+    "sunglasses": {
+      "kind": "item",
+      "values": [
+        1,
+        3
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2859
+          ]
+        }
+      ]
+    },
+    "swapping_device": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Main.gd",
+          "lines": [
+            1780
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            2851,
+            2852,
+            2863,
+            2864,
+            2867,
+            3358,
+            3389
+          ]
+        }
+      ]
+    },
+    "swear_jar": {
+      "kind": "item",
+      "values": [
+        1,
+        3,
+        36
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            859,
+            2728
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1369,
+            1411
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1119,
+            1120,
+            1150,
+            2833,
+            3124,
+            3125,
+            3126
+          ]
+        }
+      ]
+    },
+    "symbol_bomb_big": {
+      "kind": "item",
+      "values": [
+        4
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            835
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        }
+      ]
+    },
+    "symbol_bomb_quantum": {
+      "kind": "item",
+      "values": [
+        9
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            918
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            827
+          ]
+        }
+      ]
+    },
+    "symbol_bomb_small": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            830
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        }
+      ]
+    },
+    "symbol_bomb_very_big": {
+      "kind": "item",
+      "values": [
+        8
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            840
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        }
+      ]
+    },
+    "tax_evasion": {
+      "kind": "item",
+      "values": [
+        1
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2825
+          ]
+        }
+      ]
+    },
+    "telescope": {
+      "kind": "item",
+      "values": [
+        3
+      ],
+      "rarity": "very_rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2791
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            948,
+            1665,
+            1936,
+            1937
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            1281,
+            1282
+          ]
+        }
+      ]
+    },
+    "time_machine": {
+      "kind": "item",
+      "values": [
+        5,
+        2,
+        5
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Hover Icon.gd",
+          "lines": [
+            284,
+            285,
+            572,
+            573
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1863,
+            1864
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            1406,
+            1407,
+            1413,
+            1414,
+            1422,
+            1423,
+            1432,
+            1433,
+            3104,
+            3105,
+            4796,
+            4797,
+            5317,
+            5318,
+            5384,
+            5385,
+            5394,
+            5395,
+            5404,
+            5405,
+            5414,
+            5415,
+            5531,
+            5532,
+            5570,
+            5571
+          ]
+        }
+      ]
+    },
+    "treasure_map": {
+      "kind": "item",
+      "values": [
+        20
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            881,
+            2077,
+            2849
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            193
+          ]
+        }
+      ]
+    },
+    "triple_coins": {
+      "kind": "item",
+      "values": [
+        3
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2769
+          ]
+        }
+      ]
+    },
+    "turtle_and_rabbit": {
+      "kind": "item",
+      "values": [
+        77
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1482,
+            3141
+          ]
+        }
+      ]
+    },
+    "undertaker": {
+      "kind": "item",
+      "values": [],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2760
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            1398,
+            1399,
+            4918,
+            4920
+          ]
+        }
+      ]
+    },
+    "void_party": {
+      "kind": "item",
+      "values": [
+        50,
+        7
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            217,
+            254,
+            292,
+            334,
+            2086,
+            3113,
+            3129
+          ]
+        },
+        {
+          "file": "Main.gd",
+          "lines": [
+            1733
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1946,
+            1947
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            3916
+          ]
+        }
+      ]
+    },
+    "void_portal": {
+      "kind": "item",
+      "values": [
+        1,
+        8
+      ],
+      "rarity": "rare",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            265,
+            2075,
+            2827
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            206
+          ]
+        }
+      ]
+    },
+    "wanted_poster": {
+      "kind": "item",
+      "values": [
+        3.5
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2704
+          ]
+        }
+      ]
+    },
+    "watering_can": {
+      "kind": "item",
+      "values": [
+        100,
+        12
+      ],
+      "rarity": "common",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2664
+          ]
+        }
+      ]
+    },
+    "white_pepper": {
+      "kind": "item",
+      "values": [
+        3,
+        3
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2830
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1372,
+            1411
+          ]
+        }
+      ]
+    },
+    "x_ray_machine": {
+      "kind": "item",
+      "values": [],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            2325,
+            4782,
+            4783,
+            5265,
+            5266
+          ]
+        }
+      ]
+    },
+    "yellow_pepper": {
+      "kind": "item",
+      "values": [
+        2
+      ],
+      "rarity": "common",
+      "groups": [
+        "pepper"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1164,
+            2779
+          ]
+        }
+      ]
+    },
+    "zaroffs_contract": {
+      "kind": "item",
+      "values": [
+        25
+      ],
+      "rarity": "uncommon",
+      "groups": [],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4804,
+            4805
+          ]
+        }
+      ]
+    },
+    "adoption_papers_essence": {
+      "kind": "essence",
+      "values": [
+        7,
+        77
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462,
+            2077,
+            3055
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            842,
+            843
+          ]
+        }
+      ]
+    },
+    "ancient_lizard_blade_essence": {
+      "kind": "essence",
+      "values": [
+        40,
+        8,
+        2,
+        0
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            3051
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1137,
+            1138
+          ]
+        }
+      ]
+    },
+    "anthropology_degree_essence": {
+      "kind": "essence",
+      "values": [
+        9,
+        1.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1396,
+            3043
+          ]
+        }
+      ]
+    },
+    "bag_of_holding_essence": {
+      "kind": "essence",
+      "values": [
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            914
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            3098,
+            3099
+          ]
+        }
+      ]
+    },
+    "barrel_o_dwarves_essence": {
+      "kind": "essence",
+      "values": [
+        7,
+        17
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2874
+          ]
+        },
+        {
+          "file": "Reel.gd",
+          "lines": [
+            285,
+            330,
+            331,
+            332
+          ]
+        }
+      ]
+    },
+    "birdhouse_essence": {
+      "kind": "essence",
+      "values": [
+        3,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1387,
+            3040
+          ]
+        }
+      ]
+    },
+    "black_cat_essence": {
+      "kind": "essence",
+      "values": [
+        13,
+        13
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1315,
+            3012
+          ]
+        }
+      ]
+    },
+    "black_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        10
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            3048
+          ]
+        }
+      ]
+    },
+    "blue_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        30,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1154,
+            2955
+          ]
+        }
+      ]
+    },
+    "blue_suits_essence": {
+      "kind": "essence",
+      "values": [
+        4,
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1363,
+            3028
+          ]
+        }
+      ]
+    },
+    "booster_pack_essence": {
+      "kind": "essence",
+      "values": [
+        2,
+        12,
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            907,
+            2080,
+            2902
+          ]
+        }
+      ]
+    },
+    "bowling_ball_essence": {
+      "kind": "essence",
+      "values": [
+        20,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3001
+          ]
+        }
+      ]
+    },
+    "brown_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        10
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            768,
+            769
+          ]
+        }
+      ]
+    },
+    "capsule_machine_essence": {
+      "kind": "essence",
+      "values": [
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            445,
+            467,
+            2681,
+            2682,
+            2721,
+            2722,
+            3890,
+            3891,
+            3903,
+            4883,
+            4884,
+            4886,
+            5072,
+            5073,
+            5076,
+            5077,
+            5154,
+            5155,
+            5162,
+            5208,
+            5209,
+            5214,
+            5236,
+            5237,
+            5241,
+            5454,
+            5455,
+            5457,
+            5462,
+            5463,
+            5465,
+            5475,
+            5476,
+            5482,
+            5584,
+            5585,
+            5587,
+            5616,
+            5617,
+            5622
+          ]
+        }
+      ]
+    },
+    "cardboard_box_essence": {
+      "kind": "essence",
+      "values": [
+        12,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3067
+          ]
+        }
+      ]
+    },
+    "checkered_flag_essence": {
+      "kind": "essence",
+      "values": [
+        7,
+        0
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3036
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1228,
+            1229
+          ]
+        }
+      ]
+    },
+    "chicken_coop_essence": {
+      "kind": "essence",
+      "values": [
+        4
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2992
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5030
+          ]
+        }
+      ]
+    },
+    "chili_powder_essence": {
+      "kind": "essence",
+      "values": [
+        0,
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            2941,
+            2942
+          ]
+        }
+      ]
+    },
+    "cleaning_rag_essence": {
+      "kind": "essence",
+      "values": [
+        5,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1242,
+            2905
+          ]
+        }
+      ]
+    },
+    "clear_sky_essence": {
+      "kind": "essence",
+      "values": [
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2944
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            668,
+            1285,
+            1291,
+            1292,
+            4362,
+            4901,
+            4902,
+            4908
+          ]
+        }
+      ]
+    },
+    "coffee_essence": {
+      "kind": "essence",
+      "values": [
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            912
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1929
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            640,
+            642,
+            2833
+          ]
+        }
+      ]
+    },
+    "coin_on_a_string_essence": {
+      "kind": "essence",
+      "values": [
+        10,
+        10
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2874
+          ]
+        },
+        {
+          "file": "Reel.gd",
+          "lines": [
+            248,
+            308,
+            309,
+            310
+          ]
+        }
+      ]
+    },
+    "comfy_pillow_essence": {
+      "kind": "essence",
+      "values": [
+        2,
+        2,
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462
+          ]
+        },
+        {
+          "file": "Main.gd",
+          "lines": [
+            1786
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1020,
+            3083,
+            3084,
+            3510,
+            3511,
+            3512,
+            3513,
+            3544,
+            3545,
+            3592,
+            3593
+          ]
+        }
+      ]
+    },
+    "compost_heap_essence": {
+      "kind": "essence",
+      "values": [
+        2,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2967
+          ]
+        }
+      ]
+    },
+    "conveyor_belt_essence": {
+      "kind": "essence",
+      "values": [
+        5,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2978
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            2320,
+            2321,
+            3358,
+            3359
+          ]
+        }
+      ]
+    },
+    "copycat_essence": {
+      "kind": "essence",
+      "values": [
+        5,
+        1.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1273,
+            2941
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4991,
+            4993
+          ]
+        }
+      ]
+    },
+    "credit_card_essence": {
+      "kind": "essence",
+      "values": [
+        27
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            3111
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            716,
+            717,
+            1299,
+            1300
+          ]
+        }
+      ]
+    },
+    "cursed_katana_essence": {
+      "kind": "essence",
+      "values": [
+        2,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1406,
+            3060
+          ]
+        }
+      ]
+    },
+    "cyan_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        30,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1219,
+            2964
+          ]
+        }
+      ]
+    },
+    "dark_humor_essence": {
+      "kind": "essence",
+      "values": [
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            3106
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5230,
+            5603,
+            5604
+          ]
+        }
+      ]
+    },
+    "devils_deal_essence": {
+      "kind": "essence",
+      "values": [
+        33
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2885
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1378,
+            1411,
+            1535
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            3514,
+            3515
+          ]
+        }
+      ]
+    },
+    "dishwasher_essence": {
+      "kind": "essence",
+      "values": [
+        18,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3063
+          ]
+        }
+      ]
+    },
+    "dwarven_anvil_essence": {
+      "kind": "essence",
+      "values": [
+        1.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            3038
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5133,
+            5136
+          ]
+        }
+      ]
+    },
+    "egg_carton_essence": {
+      "kind": "essence",
+      "values": [
+        12,
+        12
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2883
+          ]
+        },
+        {
+          "file": "Reel.gd",
+          "lines": [
+            239,
+            302,
+            303,
+            304
+          ]
+        }
+      ]
+    },
+    "fertilizer_essence": {
+      "kind": "essence",
+      "values": [],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2672,
+            2673,
+            2682
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4764,
+            4765,
+            4769,
+            5576
+          ]
+        }
+      ]
+    },
+    "fifth_ace_essence": {
+      "kind": "essence",
+      "values": [
+        4,
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1417,
+            3077
+          ]
+        }
+      ]
+    },
+    "fish_bowl_essence": {
+      "kind": "essence",
+      "values": [
+        10,
+        10
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2874
+          ]
+        },
+        {
+          "file": "Reel.gd",
+          "lines": [
+            276,
+            326,
+            327,
+            328
+          ]
+        }
+      ]
+    },
+    "flush_essence": {
+      "kind": "essence",
+      "values": [
+        5,
+        20
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2915
+          ]
+        },
+        {
+          "file": "Reel.gd",
+          "lines": [
+            257,
+            320,
+            321,
+            322
+          ]
+        }
+      ]
+    },
+    "four_leaf_clover_essence": {
+      "kind": "essence",
+      "values": [
+        15,
+        4
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3001
+          ]
+        }
+      ]
+    },
+    "frozen_pizza_essence": {
+      "kind": "essence",
+      "values": [
+        5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            144,
+            185,
+            462,
+            2077
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            778,
+            779,
+            2056
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            2911
+          ]
+        }
+      ]
+    },
+    "fruit_basket_essence": {
+      "kind": "essence",
+      "values": [
+        5,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1252,
+            2908
+          ]
+        }
+      ]
+    },
+    "frying_pan_essence": {
+      "kind": "essence",
+      "values": [
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1661,
+            2989
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4332,
+            4334,
+            4724,
+            4726
+          ]
+        }
+      ]
+    },
+    "golden_carrot_essence": {
+      "kind": "essence",
+      "values": [
+        1,
+        7
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2080,
+            2876
+          ]
+        }
+      ]
+    },
+    "goldilocks_essence": {
+      "kind": "essence",
+      "values": [
+        3,
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1262,
+            2926
+          ]
+        }
+      ]
+    },
+    "grave_robber_essence": {
+      "kind": "essence",
+      "values": [
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            2300,
+            4934,
+            4939,
+            4940,
+            4944,
+            4953,
+            4958,
+            4959,
+            4963,
+            4972,
+            4977,
+            4978,
+            4982
+          ]
+        }
+      ]
+    },
+    "gray_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        30
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1704,
+            1705
+          ]
+        }
+      ]
+    },
+    "green_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        30,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1142,
+            2952
+          ]
+        }
+      ]
+    },
+    "guillotine_essence": {
+      "kind": "essence",
+      "values": [
+        1000000000
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Coins.gd",
+          "lines": [
+            51
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            187
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            258
+          ]
+        }
+      ]
+    },
+    "happy_hour_essence": {
+      "kind": "essence",
+      "values": [
+        3,
+        1.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3021
+          ]
+        }
+      ]
+    },
+    "holy_water_essence": {
+      "kind": "essence",
+      "values": [
+        6,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1354,
+            3018
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5083,
+            5092,
+            5100,
+            5118,
+            5122,
+            5246,
+            5510,
+            5518
+          ]
+        }
+      ]
+    },
+    "horseshoe_essence": {
+      "kind": "essence",
+      "values": [
+        30,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3001
+          ]
+        }
+      ]
+    },
+    "jackolantern_essence": {
+      "kind": "essence",
+      "values": [
+        1.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2982
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5008
+          ]
+        }
+      ]
+    },
+    "kyle_the_kernite_essence": {
+      "kind": "essence",
+      "values": [
+        3,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1438,
+            3086
+          ]
+        }
+      ]
+    },
+    "lefty_the_rabbit_essence": {
+      "kind": "essence",
+      "values": [
+        6,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1448,
+            1661,
+            2543,
+            3089
+          ]
+        }
+      ]
+    },
+    "lemon_essence": {
+      "kind": "essence",
+      "values": [
+        4,
+        4
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1231,
+            2887
+          ]
+        }
+      ]
+    },
+    "lime_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        30
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1715,
+            1716
+          ]
+        }
+      ]
+    },
+    "lint_roller_essence": {
+      "kind": "essence",
+      "values": [
+        6,
+        20
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2874
+          ]
+        },
+        {
+          "file": "Reel.gd",
+          "lines": [
+            267,
+            314,
+            315,
+            316
+          ]
+        }
+      ]
+    },
+    "lockpick_essence": {
+      "kind": "essence",
+      "values": [
+        3,
+        100
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2929
+          ]
+        }
+      ]
+    },
+    "looting_glove_essence": {
+      "kind": "essence",
+      "values": [
+        3.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2947,
+            2948
+          ]
+        }
+      ]
+    },
+    "lucky_carrot_essence": {
+      "kind": "essence",
+      "values": [
+        1,
+        15
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2080,
+            2876
+          ]
+        }
+      ]
+    },
+    "lucky_cat_essence": {
+      "kind": "essence",
+      "values": [
+        3,
+        2.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1315,
+            3005
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            2027,
+            2028,
+            2029,
+            2030
+          ]
+        }
+      ]
+    },
+    "lucky_dice_essence": {
+      "kind": "essence",
+      "values": [
+        10,
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2890
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1222,
+            1223
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4741
+          ]
+        }
+      ]
+    },
+    "lucky_seven_essence": {
+      "kind": "essence",
+      "values": [
+        7
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3007
+          ]
+        },
+        {
+          "file": "Main.gd",
+          "lines": [
+            1767
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            2037
+          ]
+        }
+      ]
+    },
+    "lunchbox_essence": {
+      "kind": "essence",
+      "values": [
+        7,
+        33
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462,
+            2077,
+            3055
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            829,
+            830
+          ]
+        }
+      ]
+    },
+    "maxwell_the_bear_essence": {
+      "kind": "essence",
+      "values": [
+        1.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2933
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4852
+          ]
+        }
+      ]
+    },
+    "mining_pick_essence": {
+      "kind": "essence",
+      "values": [
+        5,
+        50
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2911
+          ]
+        }
+      ]
+    },
+    "mobius_strip_essence": {
+      "kind": "essence",
+      "values": [
+        7,
+        1.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3137
+          ]
+        }
+      ]
+    },
+    "ninja_and_mouse_essence": {
+      "kind": "essence",
+      "values": [
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2938
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4837,
+            4838,
+            4848,
+            5055,
+            5061
+          ]
+        }
+      ]
+    },
+    "nori_the_rabbit_essence": {
+      "kind": "essence",
+      "values": [
+        4,
+        1.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1303,
+            2994
+          ]
+        }
+      ]
+    },
+    "oil_can_essence": {
+      "kind": "essence",
+      "values": [
+        7,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1661,
+            2077,
+            3093,
+            3094
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            2849,
+            2850,
+            2859,
+            3434,
+            3450,
+            3451
+          ]
+        }
+      ]
+    },
+    "oswald_the_monkey_essence": {
+      "kind": "essence",
+      "values": [
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            3046
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5225
+          ]
+        }
+      ]
+    },
+    "piggy_bank_essence": {
+      "kind": "essence",
+      "values": [
+        2,
+        25,
+        152
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2080,
+            2917
+          ]
+        }
+      ]
+    },
+    "pink_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        20
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1729,
+            1730
+          ]
+        }
+      ]
+    },
+    "pizza_the_cat_essence": {
+      "kind": "essence",
+      "values": [
+        1.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            3084
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5004
+          ]
+        }
+      ]
+    },
+    "pool_ball_essence": {
+      "kind": "essence",
+      "values": [
+        60,
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3001
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            2109
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1422
+          ]
+        }
+      ]
+    },
+    "popsicle_essence": {
+      "kind": "essence",
+      "values": [
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            144,
+            185,
+            1101,
+            1103
+          ]
+        },
+        {
+          "file": "Items.gd",
+          "lines": [
+            158,
+            162,
+            163,
+            164,
+            168,
+            170,
+            179,
+            184
+          ]
+        }
+      ]
+    },
+    "protractor_essence": {
+      "kind": "essence",
+      "values": [
+        4
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3025
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            948,
+            1668
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            1289,
+            1290
+          ]
+        }
+      ]
+    },
+    "purple_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        50,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1171,
+            2961
+          ]
+        }
+      ]
+    },
+    "quigley_the_wolf_essence": {
+      "kind": "essence",
+      "values": [
+        3,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462,
+            1460,
+            1661,
+            3095
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5592,
+            5594
+          ]
+        }
+      ]
+    },
+    "quiver_essence": {
+      "kind": "essence",
+      "values": [
+        0,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            3048,
+            3049,
+            3050,
+            5434
+          ]
+        }
+      ]
+    },
+    "rain_cloud_essence": {
+      "kind": "essence",
+      "values": [
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2935
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4861
+          ]
+        }
+      ]
+    },
+    "recycling_essence": {
+      "kind": "essence",
+      "values": [
+        0,
+        5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2998
+          ]
+        }
+      ]
+    },
+    "red_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        50
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1132,
+            2949
+          ]
+        }
+      ]
+    },
+    "red_suits_essence": {
+      "kind": "essence",
+      "values": [
+        4,
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1375,
+            3032
+          ]
+        }
+      ]
+    },
+    "reroll_essence": {
+      "kind": "essence",
+      "values": [
+        2,
+        3,
+        10
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2083,
+            2695,
+            2894
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            882,
+            885,
+            894,
+            895,
+            898,
+            901,
+            910,
+            911
+          ]
+        }
+      ]
+    },
+    "ricky_the_banana_essence": {
+      "kind": "essence",
+      "values": [
+        3,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1426,
+            3080
+          ]
+        }
+      ]
+    },
+    "ritual_candle_essence": {
+      "kind": "essence",
+      "values": [
+        6,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1345,
+            3015
+          ]
+        }
+      ]
+    },
+    "rusty_gear_essence": {
+      "kind": "essence",
+      "values": [
+        3,
+        1.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1326,
+            3010
+          ]
+        }
+      ]
+    },
+    "shattered_mirror_essence": {
+      "kind": "essence",
+      "values": [
+        7,
+        1,
+        77
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462,
+            2077
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            784,
+            785
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            712,
+            713,
+            1295,
+            1296
+          ]
+        }
+      ]
+    },
+    "shedding_season_essence": {
+      "kind": "essence",
+      "values": [
+        100,
+        5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5557,
+            5559,
+            5561
+          ]
+        }
+      ]
+    },
+    "shrine_essence": {
+      "kind": "essence",
+      "values": [
+        4
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2972
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4918
+          ]
+        }
+      ]
+    },
+    "sunglasses_essence": {
+      "kind": "essence",
+      "values": [
+        5,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            3071
+          ]
+        }
+      ]
+    },
+    "swapping_device_essence": {
+      "kind": "essence",
+      "values": [
+        7,
+        2,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1469,
+            2077,
+            2453,
+            3098,
+            3099
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            2853,
+            2854,
+            2868,
+            2869,
+            2872,
+            3360,
+            3375,
+            3376
+          ]
+        }
+      ]
+    },
+    "swear_jar_essence": {
+      "kind": "essence",
+      "values": [
+        25,
+        50
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2922
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1381,
+            1411
+          ]
+        }
+      ]
+    },
+    "symbol_bomb_big_essence": {
+      "kind": "essence",
+      "values": [
+        4,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462,
+            2077
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            803,
+            804
+          ]
+        }
+      ]
+    },
+    "symbol_bomb_quantum_essence": {
+      "kind": "essence",
+      "values": [
+        3,
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462,
+            2077
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            821,
+            822
+          ]
+        }
+      ]
+    },
+    "symbol_bomb_small_essence": {
+      "kind": "essence",
+      "values": [
+        2,
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462,
+            2077
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            794,
+            795
+          ]
+        }
+      ]
+    },
+    "symbol_bomb_very_big_essence": {
+      "kind": "essence",
+      "values": [
+        8,
+        4
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            462,
+            2077
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            812,
+            813
+          ]
+        }
+      ]
+    },
+    "tax_evasion_essence": {
+      "kind": "essence",
+      "values": [
+        25
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1661,
+            3053,
+            3054
+          ]
+        }
+      ]
+    },
+    "telescope_essence": {
+      "kind": "essence",
+      "values": [
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3025
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            948,
+            1665
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            1287,
+            1288
+          ]
+        }
+      ]
+    },
+    "time_machine_essence": {
+      "kind": "essence",
+      "values": [
+        2,
+        0
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Hover Icon.gd",
+          "lines": [
+            282,
+            570
+          ]
+        },
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            2980
+          ]
+        },
+        {
+          "file": "Pop-up.gd",
+          "lines": [
+            1861
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            1404,
+            1411,
+            1420,
+            1430,
+            2814,
+            4794,
+            4798,
+            5315,
+            5323,
+            5382,
+            5389,
+            5392,
+            5399,
+            5402,
+            5409,
+            5412,
+            5419,
+            5529,
+            5536,
+            5568,
+            5573
+          ]
+        }
+      ]
+    },
+    "treasure_map_essence": {
+      "kind": "essence",
+      "values": [
+        33
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            899,
+            2077,
+            3074
+          ]
+        }
+      ]
+    },
+    "triple_coins_essence": {
+      "kind": "essence",
+      "values": [
+        3,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1292,
+            2986
+          ]
+        }
+      ]
+    },
+    "turtle_and_rabbit_essence": {
+      "kind": "essence",
+      "values": [
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            3144
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            5563,
+            5565
+          ]
+        }
+      ]
+    },
+    "undertaker_essence": {
+      "kind": "essence",
+      "values": [
+        4,
+        2
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1281,
+            2975
+          ]
+        }
+      ]
+    },
+    "void_party_essence": {
+      "kind": "essence",
+      "values": [
+        5,
+        1.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2077,
+            3133
+          ]
+        }
+      ]
+    },
+    "void_portal_essence": {
+      "kind": "essence",
+      "values": [
+        1
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            3057
+          ]
+        }
+      ]
+    },
+    "wanted_poster_essence": {
+      "kind": "essence",
+      "values": [
+        2.5
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2924
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4810,
+            4814
+          ]
+        }
+      ]
+    },
+    "watering_can_essence": {
+      "kind": "essence",
+      "values": [
+        20
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2900
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            2802,
+            2803
+          ]
+        }
+      ]
+    },
+    "white_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        30,
+        3
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2830
+          ]
+        },
+        {
+          "file": "Main_1.gd",
+          "lines": [
+            1375,
+            1411
+          ]
+        }
+      ]
+    },
+    "x_ray_machine_essence": {
+      "kind": "essence",
+      "values": [],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            2263,
+            4784,
+            4785,
+            4787,
+            5267,
+            5268,
+            5277
+          ]
+        }
+      ]
+    },
+    "yellow_pepper_essence": {
+      "kind": "essence",
+      "values": [
+        20
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            1164,
+            2958
+          ]
+        }
+      ]
+    },
+    "zaroffs_contract_essence": {
+      "kind": "essence",
+      "values": [
+        50
+      ],
+      "rarity": "essence",
+      "groups": [
+        "essence"
+      ],
+      "source_refs": [
+        {
+          "file": "Item.gd",
+          "lines": [
+            2984
+          ]
+        },
+        {
+          "file": "Slot Icon.gd",
+          "lines": [
+            4808,
+            4813,
+            5013
+          ]
+        }
+      ]
+    }
+  },
+  "symbols": {
+    "amethyst": {
+      "value": "1",
+      "groups": [
+        "gem",
+        "scaler"
+      ],
+      "rarity": "rare",
+      "values": [
+        1
+      ]
+    },
+    "anchor": {
+      "value": "1",
+      "groups": [
+        "poslikes",
+        "piratelikes"
+      ],
+      "rarity": "common",
+      "values": [
+        4
+      ]
+    },
+    "apple": {
+      "value": "3",
+      "groups": [
+        "plant",
+        "food",
+        "fruit",
+        "witchlikes",
+        "farmerlikes",
+        "robinhates"
+      ],
+      "rarity": "rare",
+      "values": []
+    },
+    "archaeologist": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "scaler"
+      ],
+      "rarity": "rare",
+      "values": [
+        1
+      ]
+    },
+    "banana": {
+      "value": "1",
+      "groups": [
+        "plant",
+        "food",
+        "fruit",
+        "monkeylikes",
+        "fruitlikes",
+        "farmerlikes",
+        "funny"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "banana_peel": {
+      "value": "1",
+      "groups": [
+        "funny"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "bar_of_soap": {
+      "value": "1",
+      "groups": [],
+      "rarity": "uncommon",
+      "values": [
+        3
+      ]
+    },
+    "bartender": {
+      "value": "3",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "spawner0",
+        "darkhumor",
+        "triggerchance"
+      ],
+      "rarity": "rare",
+      "values": [
+        10
+      ]
+    },
+    "bear": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "animal"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        40
+      ]
+    },
+    "beastmaster": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "rare",
+      "values": [
+        2
+      ]
+    },
+    "bee": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal"
+      ],
+      "rarity": "common",
+      "values": [
+        2,
+        1
+      ]
+    },
+    "beehive": {
+      "value": "3",
+      "groups": [
+        "spawner0",
+        "beelikes",
+        "triggerchance"
+      ],
+      "rarity": "rare",
+      "values": [
+        10
+      ]
+    },
+    "beer": {
+      "value": "1",
+      "groups": [
+        "food",
+        "booze",
+        "dwarflikes",
+        "piratelikes",
+        "anvillikes",
+        "darkhumor"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "big_ore": {
+      "value": "2",
+      "groups": [
+        "minerlikes",
+        "archlikes",
+        "anvillikes",
+        "ore",
+        "kyle"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        2
+      ]
+    },
+    "big_urn": {
+      "value": "2",
+      "groups": [
+        "spiritbox",
+        "darkhumor"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        2
+      ]
+    },
+    "billionaire": {
+      "value": "0",
+      "groups": [
+        "human",
+        "box",
+        "robinhates"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        2,
+        39
+      ]
+    },
+    "bluebird": {
+      "value": "0",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "bounty_hunter": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "common",
+      "values": [
+        20
+      ]
+    },
+    "bronze_arrow": {
+      "value": "0",
+      "groups": [
+        "arrow",
+        "robinlikes"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        2
+      ]
+    },
+    "bubble": {
+      "value": "2",
+      "groups": [
+        "toddlerlikes"
+      ],
+      "rarity": "common",
+      "values": [
+        3
+      ]
+    },
+    "buffing_powder": {
+      "value": "0",
+      "groups": [
+        "capsule"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        2
+      ]
+    },
+    "candy": {
+      "value": "1",
+      "groups": [
+        "food",
+        "toddlerlikes",
+        "halloween",
+        "counted"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "card_shark": {
+      "value": "3",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "rare",
+      "values": []
+    },
+    "cat": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal",
+        "witchlikes",
+        "raritymod"
+      ],
+      "rarity": "common",
+      "values": [
+        9
+      ]
+    },
+    "cheese": {
+      "value": "1",
+      "groups": [
+        "food",
+        "omelettestuff",
+        "richlikes",
+        "farmerlikes"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "chef": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "rare",
+      "values": [
+        2
+      ]
+    },
+    "chemical_seven": {
+      "value": "0",
+      "groups": [
+        "box",
+        "food",
+        "booze"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        7,
+        1
+      ]
+    },
+    "cherry": {
+      "value": "1",
+      "groups": [
+        "plant",
+        "food",
+        "fruit",
+        "fruitlikes",
+        "farmerlikes"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "chick": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal",
+        "bird",
+        "chickenstuff",
+        "farmerlikes",
+        "triggerchance"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        10
+      ]
+    },
+    "chicken": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "animal",
+        "spawner0",
+        "spawner1",
+        "bird",
+        "chickenstuff",
+        "farmerlikes",
+        "triggerchance"
+      ],
+      "rarity": "rare",
+      "values": [
+        5,
+        1
+      ]
+    },
+    "clubs": {
+      "value": "1",
+      "groups": [
+        "suit",
+        "counted"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1,
+        1,
+        3
+      ]
+    },
+    "coal": {
+      "value": "0",
+      "groups": [
+        "time_machine"
+      ],
+      "rarity": "common",
+      "values": [
+        20
+      ]
+    },
+    "coconut": {
+      "value": "1",
+      "groups": [
+        "plant",
+        "fruit",
+        "fruitlikes",
+        "monkeylikes",
+        "farmerlikes"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        2
+      ]
+    },
+    "coconut_half": {
+      "value": "2",
+      "groups": [
+        "fruit",
+        "food",
+        "fruitlikes",
+        "monkeylikes"
+      ],
+      "rarity": "uncommon",
+      "values": []
+    },
+    "coin": {
+      "value": "1",
+      "groups": [
+        "piratelikes"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "comedian": {
+      "value": "3",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "rare",
+      "values": [
+        3
+      ]
+    },
+    "copper": {
+      "value": "0",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "cow": {
+      "value": "3",
+      "groups": [
+        "organism",
+        "animal",
+        "farmerlikes",
+        "spawner0",
+        "triggerchance"
+      ],
+      "rarity": "rare",
+      "values": [
+        15
+      ]
+    },
+    "crab": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal",
+        "poslikes"
+      ],
+      "rarity": "common",
+      "values": [
+        3
+      ]
+    },
+    "crow": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "animal",
+        "bird",
+        "witchlikes"
+      ],
+      "rarity": "common",
+      "values": [
+        -3,
+        4
+      ]
+    },
+    "cultist": {
+      "value": "0",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "fossillikes",
+        "counted",
+        "eachother"
+      ],
+      "rarity": "common",
+      "values": [
+        1,
+        1,
+        3
+      ]
+    },
+    "d3": {
+      "value": "0",
+      "groups": [],
+      "rarity": "common",
+      "values": [
+        1,
+        3
+      ]
+    },
+    "d3_1": {
+      "value": "1",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "d3_2": {
+      "value": "2",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "d3_3": {
+      "value": "3",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "d5": {
+      "value": "0",
+      "groups": [],
+      "rarity": "uncommon",
+      "values": [
+        1,
+        5
+      ]
+    },
+    "dame": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "rare",
+      "values": [
+        2,
+        40
+      ]
+    },
+    "diamond": {
+      "value": "5",
+      "groups": [
+        "gem",
+        "counted",
+        "eachother"
+      ],
+      "rarity": "very_rare",
+      "values": [
+        1
+      ]
+    },
+    "diamonds": {
+      "value": "1",
+      "groups": [
+        "suit",
+        "counted"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1,
+        1,
+        3
+      ]
+    },
+    "dice1": {
+      "value": "1",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "dice2": {
+      "value": "2",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "dice3": {
+      "value": "3",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "dice4": {
+      "value": "4",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "dice5": {
+      "value": "5",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "diver": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "scaler"
+      ],
+      "rarity": "rare",
+      "values": [
+        1
+      ]
+    },
+    "dog": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal",
+        "funny"
+      ],
+      "rarity": "common",
+      "values": [
+        2
+      ]
+    },
+    "dove": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "animal",
+        "bird",
+        "scaler"
+      ],
+      "rarity": "rare",
+      "values": [
+        1
+      ]
+    },
+    "dud": {
+      "value": "0",
+      "groups": [],
+      "rarity": null,
+      "values": [
+        33
+      ]
+    },
+    "dwarf": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "common",
+      "values": [
+        10
+      ]
+    },
+    "egg": {
+      "value": "1",
+      "groups": [
+        "food",
+        "omelettestuff",
+        "chickenstuff",
+        "farmerlikes",
+        "triggerchance"
+      ],
+      "rarity": "common",
+      "values": [
+        10
+      ]
+    },
+    "eldritch_beast": {
+      "value": "4",
+      "groups": [
+        "organism",
+        "animal",
+        "witchlikes"
+      ],
+      "rarity": "very_rare",
+      "values": [
+        1
+      ]
+    },
+    "emerald": {
+      "value": "3",
+      "groups": [
+        "gem",
+        "counted"
+      ],
+      "rarity": "rare",
+      "values": [
+        1,
+        2
+      ]
+    },
+    "empty": {
+      "value": "0",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "essence_capsule": {
+      "value": "-12",
+      "groups": [
+        "capsule"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1
+      ]
+    },
+    "farmer": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "rare",
+      "values": [
+        2,
+        50
+      ]
+    },
+    "flower": {
+      "value": "1",
+      "groups": [
+        "plant",
+        "farmerlikes",
+        "beelikes"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "frozen_fossil": {
+      "value": "0",
+      "groups": [
+        "time_machine3",
+        "time_machine"
+      ],
+      "rarity": "rare",
+      "values": [
+        20,
+        5
+      ]
+    },
+    "gambler": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "box"
+      ],
+      "rarity": "common",
+      "values": [
+        0,
+        2
+      ]
+    },
+    "general_zaroff": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "rare",
+      "values": [
+        25
+      ]
+    },
+    "golden_arrow": {
+      "value": "0",
+      "groups": [
+        "arrow",
+        "robinlikes"
+      ],
+      "rarity": "very_rare",
+      "values": [
+        4
+      ]
+    },
+    "golden_egg": {
+      "value": "4",
+      "groups": [
+        "food",
+        "chickenstuff",
+        "farmerlikes",
+        "omelettestuff"
+      ],
+      "rarity": "rare",
+      "values": []
+    },
+    "goldfish": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal",
+        "poslikes"
+      ],
+      "rarity": "common",
+      "values": [
+        15
+      ]
+    },
+    "golem": {
+      "value": "0",
+      "groups": [
+        "organism",
+        "destroyable_matryoshka",
+        "time_machine"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        5,
+        5
+      ]
+    },
+    "goose": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal",
+        "bird",
+        "spawner0",
+        "triggerchance"
+      ],
+      "rarity": "common",
+      "values": [
+        1
+      ]
+    },
+    "hearts": {
+      "value": "1",
+      "groups": [
+        "suit",
+        "counted"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1,
+        1,
+        3
+      ]
+    },
+    "hex_of_destruction": {
+      "value": "3",
+      "groups": [
+        "hex",
+        "witchlikes",
+        "fossillikes",
+        "triggerhex"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        30
+      ]
+    },
+    "hex_of_draining": {
+      "value": "3",
+      "groups": [
+        "hex",
+        "witchlikes",
+        "fossillikes",
+        "triggerhex"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        30,
+        0
+      ]
+    },
+    "hex_of_emptiness": {
+      "value": "3",
+      "groups": [
+        "hex",
+        "witchlikes",
+        "fossillikes",
+        "triggerhex"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        30
+      ]
+    },
+    "hex_of_hoarding": {
+      "value": "3",
+      "groups": [
+        "hex",
+        "witchlikes",
+        "fossillikes",
+        "triggerhex"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        30
+      ]
+    },
+    "hex_of_midas": {
+      "value": "3",
+      "groups": [
+        "hex",
+        "witchlikes",
+        "fossillikes",
+        "spawner0",
+        "triggerhex"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        30
+      ]
+    },
+    "hex_of_tedium": {
+      "value": "3",
+      "groups": [
+        "hex",
+        "witchlikes",
+        "raritymod",
+        "fossillikes"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1.3
+      ]
+    },
+    "hex_of_thievery": {
+      "value": "3",
+      "groups": [
+        "hex",
+        "witchlikes",
+        "fossillikes",
+        "triggerhex"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        30,
+        6
+      ]
+    },
+    "highlander": {
+      "value": "6",
+      "groups": [],
+      "rarity": "very_rare",
+      "values": [
+        1
+      ]
+    },
+    "honey": {
+      "value": "3",
+      "groups": [
+        "food",
+        "beelikes"
+      ],
+      "rarity": "rare",
+      "values": []
+    },
+    "hooligan": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        6
+      ]
+    },
+    "hover_coin": {
+      "value": "1",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "hustler": {
+      "value": "-7",
+      "groups": [
+        "capsule"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1
+      ]
+    },
+    "item_capsule": {
+      "value": "0",
+      "groups": [
+        "capsule"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1
+      ]
+    },
+    "jellyfish": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "animal",
+        "poslikes"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1
+      ]
+    },
+    "joker": {
+      "value": "3",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "funny"
+      ],
+      "rarity": "rare",
+      "values": [
+        2
+      ]
+    },
+    "key": {
+      "value": "1",
+      "groups": [],
+      "rarity": "common",
+      "values": []
+    },
+    "king_midas": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "rare",
+      "values": [
+        3
+      ]
+    },
+    "light_bulb": {
+      "value": "1",
+      "groups": [],
+      "rarity": "common",
+      "values": [
+        2,
+        5
+      ]
+    },
+    "lockbox": {
+      "value": "1",
+      "groups": [
+        "box",
+        "chest",
+        "piratelikes"
+      ],
+      "rarity": "common",
+      "values": [
+        15
+      ]
+    },
+    "lucky_capsule": {
+      "value": "0",
+      "groups": [
+        "box",
+        "capsule"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        10
+      ]
+    },
+    "magic_key": {
+      "value": "2",
+      "groups": [],
+      "rarity": "rare",
+      "values": [
+        3
+      ]
+    },
+    "magpie": {
+      "value": "-1",
+      "groups": [
+        "organism",
+        "animal",
+        "bird",
+        "slow"
+      ],
+      "rarity": "common",
+      "values": [
+        9,
+        4
+      ]
+    },
+    "martini": {
+      "value": "3",
+      "groups": [
+        "food",
+        "booze"
+      ],
+      "rarity": "rare",
+      "values": []
+    },
+    "matryoshka_doll_1": {
+      "value": "0",
+      "groups": [
+        "destroyable_matryoshka",
+        "time_machine"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        3
+      ]
+    },
+    "matryoshka_doll_2": {
+      "value": "1",
+      "groups": [
+        "destroyable_matryoshka",
+        "time_machine"
+      ],
+      "rarity": null,
+      "values": [
+        5
+      ]
+    },
+    "matryoshka_doll_3": {
+      "value": "2",
+      "groups": [
+        "destroyable_matryoshka",
+        "time_machine"
+      ],
+      "rarity": null,
+      "values": [
+        7
+      ]
+    },
+    "matryoshka_doll_4": {
+      "value": "3",
+      "groups": [
+        "destroyable_matryoshka",
+        "time_machine"
+      ],
+      "rarity": null,
+      "values": [
+        9
+      ]
+    },
+    "matryoshka_doll_5": {
+      "value": "4",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "mega_chest": {
+      "value": "3",
+      "groups": [
+        "box",
+        "chest",
+        "piratelikes"
+      ],
+      "rarity": "very_rare",
+      "values": [
+        100
+      ]
+    },
+    "midas_bomb": {
+      "value": "0",
+      "groups": [],
+      "rarity": "very_rare",
+      "values": [
+        7
+      ]
+    },
+    "milk": {
+      "value": "1",
+      "groups": [
+        "food",
+        "omelettestuff",
+        "farmerlikes"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "mine": {
+      "value": "4",
+      "groups": [],
+      "rarity": "rare",
+      "values": [
+        4,
+        1
+      ]
+    },
+    "miner": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes"
+      ],
+      "rarity": "common",
+      "values": [
+        20
+      ]
+    },
+    "missing": {
+      "value": "0",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "monkey": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal",
+        "funny"
+      ],
+      "rarity": "common",
+      "values": [
+        6
+      ]
+    },
+    "moon": {
+      "value": "3",
+      "groups": [],
+      "rarity": "rare",
+      "values": [
+        3
+      ]
+    },
+    "mouse": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal"
+      ],
+      "rarity": "common",
+      "values": [
+        20
+      ]
+    },
+    "mrs_fruit": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "scaler"
+      ],
+      "rarity": "rare",
+      "values": [
+        1,
+        1
+      ]
+    },
+    "ninja": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "counted",
+        "eachother"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1
+      ]
+    },
+    "omelette": {
+      "value": "3",
+      "groups": [
+        "food",
+        "omelettestuff"
+      ],
+      "rarity": "rare",
+      "values": [
+        2
+      ]
+    },
+    "orange": {
+      "value": "2",
+      "groups": [
+        "plant",
+        "food",
+        "fruit",
+        "fruitlikes",
+        "farmerlikes",
+        "piratelikes"
+      ],
+      "rarity": "uncommon",
+      "values": []
+    },
+    "ore": {
+      "value": "1",
+      "groups": [
+        "minerlikes",
+        "archlikes",
+        "anvillikes",
+        "ore",
+        "kyle"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "owl": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal",
+        "night",
+        "bird",
+        "witchlikes",
+        "slow"
+      ],
+      "rarity": "common",
+      "values": [
+        1,
+        3
+      ]
+    },
+    "oyster": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal",
+        "poslikes",
+        "spawner0",
+        "triggerchance"
+      ],
+      "rarity": "common",
+      "values": [
+        20
+      ]
+    },
+    "peach": {
+      "value": "2",
+      "groups": [
+        "plant",
+        "food",
+        "fruit",
+        "fruitlikes",
+        "farmerlikes"
+      ],
+      "rarity": "uncommon",
+      "values": []
+    },
+    "pear": {
+      "value": "1",
+      "groups": [
+        "plant",
+        "food",
+        "fruit",
+        "farmerlikes",
+        "scaler"
+      ],
+      "rarity": "rare",
+      "values": [
+        1
+      ]
+    },
+    "pearl": {
+      "value": "1",
+      "groups": [
+        "gem",
+        "archlikes",
+        "poslikes"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "penguin": {
+      "value": "0",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "pigeon": {
+      "value": "0",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "pinata": {
+      "value": "1",
+      "groups": [
+        "toddlerlikes"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        7
+      ]
+    },
+    "pirate": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "scaler"
+      ],
+      "rarity": "very_rare",
+      "values": [
+        1
+      ]
+    },
+    "plum": {
+      "value": "0",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "present": {
+      "value": "0",
+      "groups": [
+        "toddlerlikes",
+        "box",
+        "time_machine3",
+        "time_machine"
+      ],
+      "rarity": "common",
+      "values": [
+        12,
+        10
+      ]
+    },
+    "pufferfish": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "animal",
+        "poslikes"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1
+      ]
+    },
+    "quartz": {
+      "value": "0",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "rabbit": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "animal",
+        "night",
+        "spawner0"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        2,
+        10
+      ]
+    },
+    "rabbit_fluff": {
+      "value": "2",
+      "groups": [
+        "raritymod"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1.2
+      ]
+    },
+    "rain": {
+      "value": "2",
+      "groups": [],
+      "rarity": "uncommon",
+      "values": [
+        2,
+        50
+      ]
+    },
+    "rarity_capsule": {
+      "value": "0",
+      "groups": [
+        "capsule"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1
+      ]
+    },
+    "removal_capsule": {
+      "value": "0",
+      "groups": [
+        "capsule"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1
+      ]
+    },
+    "reroll_capsule": {
+      "value": "0",
+      "groups": [
+        "capsule"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1
+      ]
+    },
+    "robin_hood": {
+      "value": "-4",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "slow"
+      ],
+      "rarity": "rare",
+      "values": [
+        25,
+        4,
+        3,
+        15
+      ]
+    },
+    "ruby": {
+      "value": "3",
+      "groups": [
+        "gem",
+        "counted"
+      ],
+      "rarity": "rare",
+      "values": [
+        1,
+        2
+      ]
+    },
+    "safe": {
+      "value": "1",
+      "groups": [
+        "box",
+        "chest",
+        "piratelikes"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        30
+      ]
+    },
+    "sand_dollar": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "animal",
+        "poslikes"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        10
+      ]
+    },
+    "sapphire": {
+      "value": "2",
+      "groups": [
+        "gem",
+        "archlikes"
+      ],
+      "rarity": "uncommon",
+      "values": []
+    },
+    "seed": {
+      "value": "1",
+      "groups": [
+        "farmerlikes"
+      ],
+      "rarity": "common",
+      "values": [
+        25
+      ]
+    },
+    "shiny_pebble": {
+      "value": "1",
+      "groups": [
+        "gem",
+        "archlikes",
+        "raritymod",
+        "kyle"
+      ],
+      "rarity": "common",
+      "values": [
+        1.1
+      ]
+    },
+    "silver_arrow": {
+      "value": "0",
+      "groups": [
+        "arrow",
+        "robinlikes"
+      ],
+      "rarity": "rare",
+      "values": [
+        3
+      ]
+    },
+    "sloth": {
+      "value": "0",
+      "groups": [
+        "organism",
+        "animal",
+        "slow"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        4,
+        2
+      ]
+    },
+    "snail": {
+      "value": "0",
+      "groups": [
+        "organism",
+        "animal",
+        "slow",
+        "poslikes"
+      ],
+      "rarity": "common",
+      "values": [
+        5,
+        4
+      ]
+    },
+    "spades": {
+      "value": "1",
+      "groups": [
+        "suit",
+        "counted"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1,
+        1,
+        3
+      ]
+    },
+    "spirit": {
+      "value": "6",
+      "groups": [
+        "witchlikes",
+        "darkhumor",
+        "counted"
+      ],
+      "rarity": "rare",
+      "values": [
+        4
+      ]
+    },
+    "strawberry": {
+      "value": "3",
+      "groups": [
+        "plant",
+        "food",
+        "fruit",
+        "farmerlikes",
+        "counted"
+      ],
+      "rarity": "rare",
+      "values": [
+        1,
+        2
+      ]
+    },
+    "sun": {
+      "value": "3",
+      "groups": [],
+      "rarity": "rare",
+      "values": [
+        5,
+        50
+      ]
+    },
+    "target": {
+      "value": "2",
+      "groups": [
+        "box",
+        "robinhates"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        10
+      ]
+    },
+    "tedium_capsule": {
+      "value": "0",
+      "groups": [
+        "box",
+        "capsule"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        5,
+        1
+      ]
+    },
+    "thief": {
+      "value": "-1",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "box",
+        "robinlikes"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1,
+        4
+      ]
+    },
+    "time_capsule": {
+      "value": "0",
+      "groups": [
+        "capsule",
+        "time_capsule_effects"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1
+      ]
+    },
+    "toddler": {
+      "value": "1",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "halloween",
+        "funny"
+      ],
+      "rarity": "common",
+      "values": [
+        6
+      ]
+    },
+    "tomb": {
+      "value": "3",
+      "groups": [
+        "spiritbox",
+        "spawner0",
+        "darkhumor",
+        "triggerchance"
+      ],
+      "rarity": "rare",
+      "values": [
+        6,
+        4
+      ]
+    },
+    "topaz": {
+      "value": "0",
+      "groups": [],
+      "rarity": null,
+      "values": []
+    },
+    "treasure_chest": {
+      "value": "2",
+      "groups": [
+        "box",
+        "chest",
+        "piratelikes"
+      ],
+      "rarity": "rare",
+      "values": [
+        50
+      ]
+    },
+    "turtle": {
+      "value": "0",
+      "groups": [
+        "organism",
+        "animal",
+        "slow",
+        "poslikes"
+      ],
+      "rarity": "common",
+      "values": [
+        4,
+        3
+      ]
+    },
+    "urn": {
+      "value": "1",
+      "groups": [
+        "spiritbox",
+        "darkhumor"
+      ],
+      "rarity": "common",
+      "values": []
+    },
+    "void_creature": {
+      "value": "0",
+      "groups": [
+        "organism",
+        "animal",
+        "box",
+        "void"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1,
+        0,
+        8
+      ]
+    },
+    "void_fruit": {
+      "value": "0",
+      "groups": [
+        "plant",
+        "food",
+        "fruit",
+        "box",
+        "farmerlikes",
+        "void"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1,
+        0,
+        8
+      ]
+    },
+    "void_stone": {
+      "value": "0",
+      "groups": [
+        "gem",
+        "box",
+        "void"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1,
+        0,
+        8
+      ]
+    },
+    "watermelon": {
+      "value": "4",
+      "groups": [
+        "plant",
+        "food",
+        "fruit",
+        "farmerlikes",
+        "counted",
+        "eachother"
+      ],
+      "rarity": "very_rare",
+      "values": [
+        1
+      ]
+    },
+    "wildcard": {
+      "value": "0",
+      "groups": [],
+      "rarity": "very_rare",
+      "values": []
+    },
+    "wine": {
+      "value": "2",
+      "groups": [
+        "food",
+        "booze",
+        "dwarflikes",
+        "richlikes",
+        "anvillikes",
+        "darkhumor"
+      ],
+      "rarity": "uncommon",
+      "values": [
+        1,
+        8
+      ]
+    },
+    "witch": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "human",
+        "doglikes",
+        "fossillikes"
+      ],
+      "rarity": "rare",
+      "values": [
+        2
+      ]
+    },
+    "wolf": {
+      "value": "2",
+      "groups": [
+        "organism",
+        "animal",
+        "night"
+      ],
+      "rarity": "uncommon",
+      "values": []
+    }
+  },
+  "source_sha256": {
+    "Emails - JSON.json": "838a41b45e50c35524a959de5cef92360c2b10161494a6a3be1be9e17b99565c",
+    "Essences - JSON.json": "e34e5e82c9a0478fdec93d00fa47208e6822cea7548c18615ded31d9fcc1d2a3",
+    "Fine Print - JSON.json": "fb1cca979b7f2ed6f16f2087f51a0d50ffb58593ea5a83403f357e5c9174cd0f",
+    "Items - JSON.json": "c72cb7d79a9e35cabe199776156a5dc31500babd825659c0c8f6e383b97b9ad4",
+    "Symbols - JSON.json": "fb7e5b10de7cd26e092e6f9584f6a82710683d9921a0ec4336d1713b07011bb9"
+  }
+}

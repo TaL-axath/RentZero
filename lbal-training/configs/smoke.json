@@ -1,0 +1,8 @@
+{
+  "extends": "ppo_4060ti.json", "name": "smoke", "purpose": "smoke",
+  "num_envs": 4, "workers": 0, "rollout_steps": 32, "updates": 3,
+  "minibatch_size": 32, "ppo_epochs": 2,
+  "eval_every": 3, "eval_episodes_per_floor": 4, "eval_floors": [1, 20],
+  "checkpoint_every": 3, "shaping_hold_updates": 500,
+  "shaping_zero_update": 2000
+}

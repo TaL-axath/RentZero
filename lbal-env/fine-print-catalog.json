@@ -1,0 +1,338 @@
+{
+  "1": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "1",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": []
+  },
+  "10": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "10",
+    "reliant_groups": "chest",
+    "reliant_types": null,
+    "values": []
+  },
+  "11": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "11",
+    "reliant_groups": "spiritbox",
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "12": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "12",
+    "reliant_groups": "slow",
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "13": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "13",
+    "reliant_groups": "triggerchance",
+    "reliant_types": null,
+    "values": []
+  },
+  "14": {
+    "difficulty": 1,
+    "dynamic": false,
+    "fine_print_num": "14",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "15": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "15",
+    "reliant_groups": "ore",
+    "reliant_types": null,
+    "values": []
+  },
+  "16": {
+    "difficulty": 1,
+    "dynamic": false,
+    "fine_print_num": "16",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "17": {
+    "difficulty": 1,
+    "dynamic": true,
+    "fine_print_num": "17",
+    "reliant_groups": "item_pepper",
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "18": {
+    "difficulty": 0,
+    "dynamic": false,
+    "fine_print_num": "18",
+    "reliant_groups": null,
+    "reliant_types": "item_guillotine",
+    "values": []
+  },
+  "19": {
+    "difficulty": 1,
+    "dynamic": true,
+    "fine_print_num": "19",
+    "reliant_groups": "scaler",
+    "reliant_types": null,
+    "values": [
+      50
+    ]
+  },
+  "2": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "2",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": []
+  },
+  "20": {
+    "difficulty": 1,
+    "dynamic": false,
+    "fine_print_num": "20",
+    "reliant_groups": null,
+    "reliant_types": "coin",
+    "values": []
+  },
+  "21": {
+    "difficulty": 1,
+    "dynamic": false,
+    "fine_print_num": "21",
+    "reliant_groups": null,
+    "reliant_types": "egg",
+    "values": []
+  },
+  "22": {
+    "difficulty": 1,
+    "dynamic": false,
+    "fine_print_num": "22",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": []
+  },
+  "23": {
+    "difficulty": 0,
+    "dynamic": false,
+    "fine_print_num": "23",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": [
+      2.5
+    ]
+  },
+  "24": {
+    "difficulty": 0,
+    "dynamic": false,
+    "fine_print_num": "24",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "25": {
+    "difficulty": 0,
+    "dynamic": false,
+    "fine_print_num": "25",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "26": {
+    "difficulty": 1,
+    "dynamic": false,
+    "fine_print_num": "26",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "27": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "27",
+    "reliant_groups": "eachother",
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "28": {
+    "difficulty": 0,
+    "dynamic": false,
+    "fine_print_num": "28",
+    "reliant_groups": null,
+    "reliant_types": "dwarf",
+    "values": [
+      50
+    ]
+  },
+  "29": {
+    "difficulty": 0,
+    "dynamic": false,
+    "fine_print_num": "29",
+    "reliant_groups": null,
+    "reliant_types": "d3",
+    "values": [
+      1
+    ]
+  },
+  "3": {
+    "difficulty": 1,
+    "dynamic": true,
+    "fine_print_num": "3",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": []
+  },
+  "30": {
+    "difficulty": 1,
+    "dynamic": false,
+    "fine_print_num": "30",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "31": {
+    "difficulty": 0,
+    "dynamic": false,
+    "fine_print_num": "31",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": []
+  },
+  "32": {
+    "difficulty": 0,
+    "dynamic": false,
+    "fine_print_num": "32",
+    "reliant_groups": null,
+    "reliant_types": "monkey",
+    "values": [
+      50
+    ]
+  },
+  "33": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "33",
+    "reliant_groups": "suit",
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "34": {
+    "difficulty": 0,
+    "dynamic": false,
+    "fine_print_num": "34",
+    "reliant_groups": null,
+    "reliant_types": "seed",
+    "values": []
+  },
+  "35": {
+    "difficulty": 0,
+    "dynamic": false,
+    "fine_print_num": "35",
+    "reliant_groups": null,
+    "reliant_types": "d5",
+    "values": [
+      2
+    ]
+  },
+  "36": {
+    "difficulty": 1,
+    "dynamic": true,
+    "fine_print_num": "36",
+    "reliant_groups": "void",
+    "reliant_types": null,
+    "values": []
+  },
+  "37": {
+    "difficulty": 1,
+    "dynamic": true,
+    "fine_print_num": "37",
+    "reliant_groups": "capsule",
+    "reliant_types": null,
+    "values": []
+  },
+  "4": {
+    "difficulty": 1,
+    "dynamic": false,
+    "fine_print_num": "4",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": [
+      1
+    ]
+  },
+  "5": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "5",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": []
+  },
+  "6": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "6",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": []
+  },
+  "7": {
+    "difficulty": 1,
+    "dynamic": true,
+    "fine_print_num": "7",
+    "reliant_groups": null,
+    "reliant_types": null,
+    "values": []
+  },
+  "8": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "8",
+    "reliant_groups": "triggerhex",
+    "reliant_types": null,
+    "values": [
+      2
+    ]
+  },
+  "9": {
+    "difficulty": 0,
+    "dynamic": true,
+    "fine_print_num": "9",
+    "reliant_groups": "box",
+    "reliant_types": null,
+    "values": [
+      10
+    ]
+  }
+}

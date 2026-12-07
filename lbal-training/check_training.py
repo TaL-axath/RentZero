@@ -1,0 +1,47 @@
+"""Math, masking, batching and actor checks before training."""
+import json
+from pathlib import Path
+import numpy as np
+import torch
+from train import gae,auxiliary_targets,load_config,wilson
+from training_model import StateEncoder,PolicyValueNet,tensor_batch
+from training_workers import VectorActors,Actor
+from pure_env import PureDecisionEnv
+
+def main():
+    torch.set_num_threads(2);checks=[]
+    rewards=np.zeros((3,1,3),np.float32);rewards[1,0]=[1,.5,.2]
+    dones=np.array([[0],[1],[0]],np.float32);values=np.zeros_like(rewards)
+    adv,ret=gae(rewards,values,dones,np.array([[.7,.3,.1]],np.float32),1.,1.)
+    assert np.allclose(ret[:,0],[[1,.5,.2],[1,.5,.2],[.7,.3,.1]])
+    checks.append('GAE stops at terminal reset and bootstraps rollout truncation')
+    rows=[[dict(done=False,rent_event=None,income=None)],[dict(done=True,rent_event=0.,income=-1)],[dict(done=False,rent_event=None,income=None)]]
+    rent,rm,income,im=auxiliary_targets(rows)
+    assert rm.tolist()==[True,True,False] and im.tolist()==[True,True,False] and np.allclose(income[:2],-np.log(2))
+    checks.append('Auxiliary labels do not cross resets or falsely label unfinished outcomes')
+    assert wilson(0,100)[1]>.03 and wilson(100,100)[0]<.97
+    config=load_config(Path(__file__).with_name('configs')/'smoke.json');encoder=StateEncoder();model=PolicyValueNet(encoder,config['model']).eval()
+    env=PureDecisionEnv();env.reset();env.step('spin');a=encoder.encode(env.observe())
+    env.run.resources['rerolls']=2;b=encoder.encode(env.observe())
+    with torch.no_grad():single=model(tensor_batch(encoder,[a],'cpu'));batch=model(tensor_batch(encoder,[a,b],'cpu'))
+    assert torch.allclose(single['logits'][0],batch['logits'][0,:len(a['actions'])],atol=2e-5)
+    assert (batch['logits'][0,len(a['actions']):]<-1e8).all()
+    assert batch['values'].shape==(2,3) and batch['income'].shape==(2,3)
+    model.train();out=model(tensor_batch(encoder,[a,b],'cpu'));loss=out['values'].square().mean()+out['logits'][:,:2].mean()+out['income'].mean();loss.backward()
+    assert all(p.grad is None or torch.isfinite(p.grad).all() for p in model.parameters())
+    checks.append('Batch padding preserves valid logits, blocks illegal actions and gives finite gradients')
+    actors=VectorActors(dict(config,workers=2,num_envs=2))
+    try:
+        observations=actors.reset(config['curriculum'][0]);result=actors.step([o['state']['action_labels'][0] for o in observations],config['curriculum'][0])
+        assert len(result)==2 and all(len(r['rewards'])==3 for r in result)
+    finally:actors.close()
+    assert all(not p.is_alive() for p in actors.processes)
+    checks.append('Spawned CPU actors execute and shut down cleanly')
+    train_actor=Actor(5,config);eval_actor=Actor(5,dict(config,environment_seed_offset=1_000_000_000));fresh_actor=Actor(5,dict(config,environment_seed_offset=2_000_000_000))
+    for actor in (train_actor,eval_actor,fresh_actor):actor.reset(config['curriculum'][0])
+    assert train_actor.game_seed<500_000_000<=eval_actor.game_seed<1_500_000_000<=fresh_actor.game_seed
+    checks.append('Actual environment seeds occupy disjoint training, development and fresh-test namespaces')
+    report=dict(passed=len(checks),failed=0,checks=checks,parameters=sum(p.numel() for p in model.parameters()))
+    Path(__file__).with_name('training-validation.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
+
+if __name__=='__main__':main()
