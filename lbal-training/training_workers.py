@@ -12,9 +12,11 @@ from pure_encoding import StateEncoder
 
 def compact(encoder,obs):
     state=encoder.encode(obs);state.pop('draft_distributions')
-    for token in state['tokens']:
-        token['values']=np.asarray(token['values'],dtype=np.float32)
-        token['value_mask']=np.asarray(token['value_mask'],dtype=np.bool_)
+    values=np.asarray([t['values'] for t in state['tokens']],dtype=np.float32)
+    masks=np.asarray([t['value_mask'] for t in state['tokens']],dtype=np.bool_)
+    for i,token in enumerate(state['tokens']):
+        token['values']=values[i]
+        token['value_mask']=masks[i]
     return state
 
 

@@ -174,7 +174,7 @@ class ItemRules:
         return self.active[t].count if t in self.active and not (t=='guillotine' and self.fine_print.has(18)) else 0
 
     def adjacent(self, index, neighbors):
-        near=tuple(j for j in neighbors[index] if not self.fine_print.has(22) or j%5!=index%5)
+        near=tuple(j for j in neighbors[index] if j%5!=index%5) if self.fine_print.has(22) else tuple(neighbors[index])
         telescope = self.active.get('telescope')
         protractor = self.active.get('protractor')
         if self.count('telescope_essence') or self.count('protractor_essence') and index in (0,4,15,19):return tuple(j for j in range(20) if j!=index)

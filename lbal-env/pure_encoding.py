@@ -75,16 +75,32 @@ class StateEncoder:
         self.action_kinds={key:i for i,key in enumerate(self.schema['action_kinds'])}
         self.columns={key:i for i,key in enumerate(FIELDS)}
         self.fingerprint=hashlib.sha256(json.dumps(self.schema,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        self._content_templates={}
+        for namespace,rows in (('symbol',CATALOG['symbols']),('item',CATALOG['items'])):
+            for name,row in rows.items():
+                values=[0.0]*len(FIELDS);mask=[False]*len(FIELDS)
+                numbers={f'rule_value_{i}':v for i,v in enumerate(row['values'])}
+                if namespace=='symbol':numbers['base_value']=float(row['value'])
+                for field,value in numbers.items():
+                    if value is None:continue
+                    value=float(value)
+                    if not math.isfinite(value):raise ValueError(f'Non-finite {field}')
+                    col=self.columns[field];values[col]=value if field in RAW_FIELDS else math.copysign(math.log1p(abs(value)),value);mask[col]=True
+                self._content_templates[namespace,name]=(values,mask,tuple('group:'+g for g in row['groups']))
 
     def encode(self,obs):
         c=obs['decision_context']  # old/incomplete observations fail explicitly
         from pure_items import Item
         overrides=symbol_rarity_overrides([Item.parse(i) for i in obs['items']],obs['persistent'])
         tokens=[]
-        def emit(kind,identity='special:none',attrs=(),**numbers):
-            values=[0.0]*len(FIELDS);mask=[False]*len(FIELDS)
+        def emit(kind,identity='special:none',attrs=(),_base=None,**numbers):
+            values=[0.0]*len(FIELDS) if _base is None else _base[0].copy()
+            mask=[False]*len(FIELDS) if _base is None else _base[1].copy()
             for name,value in numbers.items():
-                if value is None:continue
+                if value is None:
+                    if _base is not None and name in self.columns:
+                        col=self.columns[name];values[col]=0.0;mask[col]=False
+                    continue
                 value=float(value)
                 if not math.isfinite(value):raise ValueError(f'Non-finite {name}')
                 col=self.columns[name];values[col]=value if name in RAW_FIELDS else math.copysign(math.log1p(abs(value)),value);mask[col]=True
@@ -93,10 +109,9 @@ class StateEncoder:
         def content(kind,namespace,t,attrs=(),**numbers):
             row=CATALOG['symbols' if namespace=='symbol' else 'items'][t]
             rarity=overrides.get(t,row['rarity']) if namespace=='symbol' else row['rarity']
-            attrs=[*attrs,'rarity:'+(rarity or 'none'),*['group:'+g for g in row['groups']]]
-            static={f'rule_value_{i}':v for i,v in enumerate(row['values'])}
-            if namespace=='symbol':static['base_value']=float(row['value'])
-            return emit(kind,namespace+':'+t,attrs,**dict(static,**numbers))
+            template=self._content_templates[namespace,t]
+            attrs=[*attrs,'rarity:'+(rarity or 'none'),*template[2]]
+            return emit(kind,namespace+':'+t,attrs,_base=template,**numbers)
         rent=obs['rent'];required=max(0,(rent or 0)-obs['coins'])/max(1,obs['spins_left'])
         emit('global',attrs=['phase:'+obs['phase'],'resume:'+c['resume_phase']],
              floor=obs['floor'],coins=obs['coins'],rent=rent,rent_paid=obs['rent_paid'],spins=obs['spins'],spins_left=obs['spins_left'],

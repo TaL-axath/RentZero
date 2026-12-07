@@ -5,6 +5,7 @@ and the native fixed-rarity fallback. Does not predict particular future cards.
 """
 from collections import defaultdict
 from itertools import permutations
+from functools import lru_cache
 from pure_draft import RARITIES, SYMBOL_CHANCES, symbol_rarity_overrides
 from pure_items import CATALOG, Item
 
@@ -13,7 +14,14 @@ def symbol_pools(symbols,items,persistent,unlocked):
     overrides=symbol_rarity_overrides([Item.parse(i) for i in items],persistent)
     owned={s['type'] if isinstance(s,dict) else s.type for s in symbols}
     excluded=({'highlander'} if 'highlander' in owned else set())|({'essence_capsule'} if not unlocked else set())
-    return {r:sorted(t for t,row in CATALOG['symbols'].items() if overrides.get(t,row['rarity'])==r and t not in excluded) for r in RARITIES}
+    cached=_symbol_pool_templates(tuple(sorted(overrides.items())),tuple(sorted(excluded)))
+    return {r:list(pool) for r,pool in zip(RARITIES,cached)}
+
+
+@lru_cache(maxsize=128)
+def _symbol_pool_templates(override_items,excluded):
+    overrides=dict(override_items)
+    return tuple(tuple(sorted(t for t,row in CATALOG['symbols'].items() if overrides.get(t,row['rarity'])==r and t not in excluded)) for r in RARITIES)
 
 
 def symbol_offer_distribution(*,rent_paid,multiplier=1,forced=None,count=3,pools=None):
@@ -24,6 +32,17 @@ def symbol_offer_distribution(*,rent_paid,multiplier=1,forced=None,count=3,pools
     if len(fixed)>3:raise ValueError('Too many forced slots')
     pools=pools if pools is not None else symbol_pools([],[],{},True)
     sizes=tuple(len(pools[r]) for r in RARITIES)
+    result=_distribution_template(min(rent_paid,6),multiplier,tuple(fixed),bool(forced.get('or_better',False)),count,sizes)
+    # Cache is private. Return detached containers so callers cannot poison it.
+    return dict(rarities=list(result['rarities']),pool_sizes=list(result['pool_sizes']),
+                slot_probabilities=[list(row) for row in result['slot_probabilities']],
+                expected_counts=list(result['expected_counts']),at_least_one=list(result['at_least_one']),
+                count_distribution=[dict(counts=list(row['counts']),probability=row['probability']) for row in result['count_distribution']])
+
+
+@lru_cache(maxsize=2048)
+def _distribution_template(rent_paid,multiplier,fixed,or_better,count,sizes):
+    forced={'or_better':or_better}
     uncommon,rare,very_rare=[x*multiplier for x in SYMBOL_CHANCES[min(rent_paid,6)]]
     thresholds=(very_rare,very_rare+rare,very_rare+rare+uncommon)
     edges=sorted({0.0,1.0,*[max(0.0,min(1.0,t)) for t in thresholds]})

@@ -10,7 +10,7 @@ from pure_env import PureDecisionEnv
 from pure_logic import Symbol
 from pure_items import Item,CATALOG,SUPPORTED
 from pure_draft import draw_offer,EXCLUDED_ITEMS
-from pure_probabilities import symbol_offer_distribution,draft_features
+from pure_probabilities import symbol_offer_distribution,draft_features,symbol_pools,_distribution_template
 
 
 def main():
@@ -20,6 +20,35 @@ def main():
         except (ValueError,KeyError):return
         raise AssertionError('Expected rejection')
     obs=env.reset(seed=7,unlocked=True);before=deepcopy(obs);rng=env.run.rng.getstate()
+    reference=encoder.encode(obs);mutated=encoder.encode(obs)
+    for token in mutated['tokens']:
+        token['values'][:]=[123.0]*len(FIELDS)
+        token['value_mask'][:]=[False]*len(FIELDS)
+        token['attributes'].append(0)
+    assert encoder.encode(obs)==reference
+    changed=deepcopy(obs);changed['symbols'][0]['permanent_bonus']=77
+    assert encoder.encode(changed)!=reference
+    assert encoder.encode(obs)==reference
+    checks.append('Static encoding templates remain detached and dynamic values are not cached')
+    # All distribution inputs must participate in the bounded cache key.
+    for rent_paid in (0,6,9):
+        for multiplier in (0,1,100):
+            for count in (0,1,3):
+                for minimum in (False,True):
+                    sizes=(2,0,1,0);fixed=('rare','common')
+                    pools={r:list(range(n)) for r,n in zip(('common','uncommon','rare','very_rare'),sizes)}
+                    kwargs=dict(rent_paid=rent_paid,multiplier=multiplier,count=count,pools=pools,forced=dict(forced_rarity=list(fixed),or_better=minimum))
+                    cached=symbol_offer_distribution(**kwargs)
+                    expected=_distribution_template.__wrapped__(min(rent_paid,6),multiplier,fixed,minimum,count,sizes)
+                    assert cached==expected
+                    cached['expected_counts'][0]=-1
+                    if cached['slot_probabilities']:cached['slot_probabilities'][0][0]=-1
+                    cached['count_distribution'][0]['counts'][0]=-1
+                    assert symbol_offer_distribution(**kwargs)==expected
+    pools=symbol_pools([],[],{},True);original=deepcopy(pools)
+    pools['common'].clear();assert symbol_pools([],[],{},True)==original
+    assert 'essence_capsule' not in sum(symbol_pools([],[],{},False).values(),[])
+    checks.append('Bounded probability caches preserve all input variants and return detached results')
     first=encoder.encode(obs)
     assert obs==before and env.run.rng.getstate()==rng
     env.run.rng.seed(999);assert encoder.encode(env.observe())==first

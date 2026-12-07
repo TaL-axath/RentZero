@@ -7,7 +7,9 @@ class FinePrint:
     def __init__(self,entries=()):
         self.entries=[dict(DATA[str(e['num'])],**e) for e in entries]
     def has(self,num,t=None):
-        return any(e['num']==num and (t is None or e.get('dynamic_icon')==t) for e in self.entries)
+        for entry in self.entries:
+            if entry['num']==num and (t is None or entry.get('dynamic_icon')==t):return True
+        return False
     def no_effect(self,t):return self.has(15,t) or self.has(37,t)
     def indestructible(self,t):return self.has(10,t) or self.has(36,t) or t=='coin' and self.has(20) or t=='egg' and self.has(21)
     def removable(self,t):return t!='dud' and not (self.has(36,t) or t=='coin' and self.has(20) or t=='egg' and self.has(21))
