@@ -133,6 +133,18 @@ def evaluate(model,encoder,config,device,progress=None):
 
 
 def train(config,run_dir,resume=None):
+    if config.get('cpu_affinity') is not None:
+        cpus=config['cpu_affinity']
+        if not cpus or any(type(c) is not int or c<0 or c>=os.cpu_count() for c in cpus):
+            raise ValueError('Invalid cpu_affinity logical processor list')
+        if os.name=='nt':
+            import ctypes
+            kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+            kernel.GetCurrentProcess.restype=ctypes.c_void_p
+            kernel.SetProcessAffinityMask.argtypes=[ctypes.c_void_p,ctypes.c_size_t]
+            if not kernel.SetProcessAffinityMask(kernel.GetCurrentProcess(),sum(1<<c for c in set(cpus))):
+                raise ctypes.WinError(ctypes.get_last_error())
+        else:os.sched_setaffinity(0,cpus)
     run_dir.mkdir(parents=True,exist_ok=True)
     if (run_dir/'metrics.jsonl').exists() and not resume:raise ValueError('Run already exists; choose another name or explicitly --resume')
     encoder=StateEncoder();device=torch.device(config['device'])
@@ -178,14 +190,20 @@ def train(config,run_dir,resume=None):
             for group in optimizer.param_groups:group['lr']=lr
             heartbeat(state='collecting',update=update,steps=steps,reward_weights=weights.tolist(),floors=plan['floors'])
             states=[];action_rows=[];logps=[];value_rows=[];reward_rows=[];done_rows=[];results=[];new_episodes=0;spins=0
+            packing_seconds=inference_seconds=actor_seconds=0.
             model.eval()
             for t in range(config['rollout_steps']):
                 batch_states=[o['state'] for o in observations]
+                segment=time.perf_counter();packed=tensor_batch(encoder,batch_states,device)
+                packing_seconds+=time.perf_counter()-segment;segment=time.perf_counter()
                 with torch.no_grad():
-                    out=model(tensor_batch(encoder,batch_states,device));distribution=torch.distributions.Categorical(logits=out['logits']);actions=distribution.sample()
+                    out=model(packed);distribution=torch.distributions.Categorical(logits=out['logits']);actions=distribution.sample()
                     logps.append(distribution.log_prob(actions).cpu().numpy());value_rows.append(out['values'].cpu().numpy());indices=actions.cpu().tolist()
+                inference_seconds+=time.perf_counter()-segment
                 labels=[s['action_labels'][i] for s,i in zip(batch_states,indices)]
+                segment=time.perf_counter()
                 rows=actors.step(labels,plan)
+                actor_seconds+=time.perf_counter()-segment
                 states.extend(batch_states);action_rows.append(indices);reward_rows.append(np.asarray([r['rewards'] for r in rows]));done_rows.append(np.asarray([r['done'] for r in rows],dtype=np.float32))
                 # Auxiliary labels need only scalar outcomes, not another copy of states.
                 results.append([{k:r[k] for k in ('done','income','rent_event')} for r in rows])
@@ -234,6 +252,9 @@ def train(config,run_dir,resume=None):
             for k in range(3):
                 variance=float(np.var(targets[:,k]));ev.append(float(1-np.var(targets[:,k]-values.reshape(-1,3)[:,k])/variance) if variance>1e-10 else None)
             record=dict(type='train',update=update,steps=steps,elapsed_seconds=elapsed_prior+time.perf_counter()-started,learning_rate=lr,entropy_coefficient=entropy_coefficient,rent_weight=float(weights[1]),boss_weight=float(weights[2]),floors=plan['floors'],samples=len(states),new_episodes=new_episodes,policy_steps_per_second=len(states)/collection_seconds,spins_per_second=spins/collection_seconds,collection_seconds=collection_seconds,update_seconds=time.perf_counter()-cycle,epochs_completed=epochs_completed,kl_early_stop=early,value_explained_variance=ev,rent_label_fraction=float(rent_mask.mean()),income_label_fraction=float(income_mask.mean()),gpu_peak_mb=torch.cuda.max_memory_allocated(device)/2**20 if device.type=='cuda' else 0.,**averaged,**episode_stats(list(window)))
+            # Wall times: inference includes pending CUDA work and CPU readback;
+            # these are pipeline diagnostics, not CUDA kernel profiler timings.
+            record.update(packing_seconds=packing_seconds,inference_seconds=inference_seconds,actor_seconds=actor_seconds,packing_implementation='numpy_direct_v1',packed_ipc=config.get('packed_ipc',True))
             log(record);print(json.dumps(record,ensure_ascii=False),flush=True)
             if update%config['eval_every']==0 or update==config['updates']:
                 heartbeat(state='evaluating')

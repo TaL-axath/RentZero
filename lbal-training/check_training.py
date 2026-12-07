@@ -2,13 +2,13 @@
 import json
 from pathlib import Path
 import numpy as np
-import torch
-from train import gae,auxiliary_targets,load_config,wilson
-from training_model import StateEncoder,PolicyValueNet,tensor_batch
-from training_workers import VectorActors,Actor
-from pure_env import PureDecisionEnv
-
 def main():
+    import torch
+    from train import gae,auxiliary_targets,load_config,wilson
+    from training_model import StateEncoder,PolicyValueNet,tensor_batch,numpy_batch
+    from training_workers import VectorActors,Actor,pack_rows,unpack_rows
+    from pure_env import PureDecisionEnv
+
     torch.set_num_threads(2);checks=[]
     rewards=np.zeros((3,1,3),np.float32);rewards[1,0]=[1,.5,.2]
     dones=np.array([[0],[1],[0]],np.float32);values=np.zeros_like(rewards)
@@ -30,6 +30,32 @@ def main():
     model.train();out=model(tensor_batch(encoder,[a,b],'cpu'));loss=out['values'].square().mean()+out['logits'][:,:2].mean()+out['income'].mean();loss.backward()
     assert all(p.grad is None or torch.isfinite(p.grad).all() for p in model.parameters())
     checks.append('Batch padding preserves valid logits, blocks illegal actions and gives finite gradients')
+    actor=Actor(71,config);observation=actor.reset(config['curriculum'][0]);states=[a,b]
+    rng=np.random.default_rng(71)
+    for _ in range(64):
+        state=observation['state'];states.append(state)
+        observation=actor.step(state['action_labels'][int(rng.integers(len(state['action_labels'])))],config['curriculum'][0])
+    # Exercise both compact numpy records and ordinary encoder lists, ragged
+    # entities, padding, and the action-less terminal representation.
+    empty_actions=dict(a,actions=[],action_labels=[])
+    long_state=dict(a,tokens=a['tokens']*40)
+    states.extend([empty_actions,long_state])
+    reference=encoder.batch(states);packed=numpy_batch(encoder,states)
+    for key,value in packed.items():
+        assert np.array_equal(value,np.asarray(reference[key],dtype=value.dtype)),key
+    assert packed['action_targets'][-2].tolist()==[-1]*packed['action_targets'].shape[1]
+    try:numpy_batch(encoder,[dict(a,schema_sha256='invalid')])
+    except ValueError:pass
+    else:raise AssertionError('Mixed schema accepted')
+    checks.append('Direct array packing exactly matches reference for mixed records, long states and empty actions')
+    import pickle
+    source=[dict(state=s,summary={'marker':i}) for i,s in enumerate(states)]
+    restored=unpack_rows(pickle.loads(pickle.dumps(pack_rows(source))))
+    roundtrip=numpy_batch(encoder,[r['state'] for r in restored])
+    for key,value in packed.items():assert np.array_equal(value,roundtrip[key]),key
+    assert all('values' in s['tokens'][0] for s in states)
+    assert [r['summary'] for r in restored]==[r['summary'] for r in source]
+    checks.append('Packed IPC round trip preserves tensors, metadata and source records')
     actors=VectorActors(dict(config,workers=2,num_envs=2))
     try:
         observations=actors.reset(config['curriculum'][0]);result=actors.step([o['state']['action_labels'][0] for o in observations],config['curriculum'][0])

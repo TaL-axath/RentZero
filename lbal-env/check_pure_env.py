@@ -2,7 +2,7 @@
 import json
 import random
 from pathlib import Path
-from pure_env import PureDecisionEnv
+from pure_env import PureDecisionEnv,_record_snapshot
 from pure_draft import draw_offer, ForcedQueue
 from pure_items import CATALOG, SUPPORTED
 from pure_logic import BASE
@@ -10,6 +10,19 @@ from pure_logic import BASE
 
 def main():
     checks=[]
+    from dataclasses import dataclass,asdict
+    from pure_logic import Symbol
+    from pure_items import Item
+    for record in (Symbol('coin',permanent_multiplier=1.5),Item('horseshoe',count=2)):
+        snapshot=_record_snapshot(record);assert snapshot==asdict(record)
+        snapshot['type']='changed';assert record.type!='changed'
+    @dataclass
+    class NestedRecord:
+        payload:list
+    record=NestedRecord([{'values':[1]}]);snapshot=_record_snapshot(record)
+    assert snapshot==asdict(record)
+    snapshot['payload'][0]['values'].append(2);assert record.payload==[{'values':[1]}]
+    checks.append('Fast scalar snapshots match asdict and nested fallback remains detached')
     env=PureDecisionEnv();obs=env.reset(19)
     while not obs['terminal']:
         obs,*_=env.step('skip' if obs['cards'] else 'spin')

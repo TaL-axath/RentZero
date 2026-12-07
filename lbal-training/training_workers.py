@@ -61,6 +61,26 @@ class Actor:
         return dict(next_state,rewards=rewards,done=done,episode=episode,income=first_income,rent_event=rent_event)
 
 
+def pack_rows(rows):
+    """Use two contiguous arrays per state on the pipe, not two per token."""
+    packed=[]
+    for row in rows:
+        state=row['state'];tokens=state['tokens']
+        values=np.asarray([t['values'] for t in tokens],dtype=np.float32)
+        masks=np.asarray([t['value_mask'] for t in tokens],dtype=np.bool_)
+        metadata=[{k:v for k,v in t.items() if k not in ('values','value_mask')} for t in tokens]
+        packed.append(dict(row,state=dict(state,tokens=metadata),_numeric=(values,masks)))
+    return packed
+
+
+def unpack_rows(rows):
+    for row in rows:
+        values,masks=row.pop('_numeric')
+        for i,token in enumerate(row['state']['tokens']):
+            token['values']=values[i];token['value_mask']=masks[i]
+    return rows
+
+
 def worker(connection,seeds,config):
     try:
         actors=[Actor(seed,config) for seed in seeds]
@@ -70,7 +90,7 @@ def worker(connection,seeds,config):
             if command=='reset':result=[a.reset(payload) for a in actors]
             else:
                 actions,plan=payload;result=[a.step(action,plan) for a,action in zip(actors,actions)]
-            connection.send(('ok',result))
+            connection.send(('ok',pack_rows(result) if config.get('packed_ipc',True) else result))
     except BaseException:connection.send(('error',traceback.format_exc()))
     finally:connection.close()
 
@@ -91,7 +111,7 @@ class VectorActors:
         for connection in self.connections:
             status,data=connection.recv()
             if status!='ok':raise RuntimeError(data)
-            result.extend(data)
+            result.extend(unpack_rows(data) if self.config.get('packed_ipc',True) else data)
         return result
     def reset(self,plan):
         if self.local is not None:return [a.reset(plan) for a in self.local]

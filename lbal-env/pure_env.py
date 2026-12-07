@@ -6,7 +6,21 @@ diagnostics; StateEncoder masks their unrevealed identities for policy inputs.
 """
 from collections import deque
 from copy import deepcopy
-from dataclasses import asdict,replace
+from dataclasses import asdict,replace,fields
+from functools import lru_cache
+
+
+@lru_cache(maxsize=32)
+def _record_fields(cls):
+    return tuple(field.name for field in fields(cls))
+
+
+def _record_snapshot(record):
+    """Copy scalar records cheaply; retain asdict semantics for nested fields."""
+    result={name:getattr(record,name) for name in _record_fields(type(record))}
+    if any(type(value) not in (str,int,float,bool,type(None)) for value in result.values()):
+        return asdict(record)
+    return result
 from pure_logic import BASE, Symbol, PureRun, RENTS_FLOOR1
 from pure_items import Item, SUPPORTED,DATA,consume_items
 from pure_draft import ForcedQueue, draw_offer, rent_guarantees, EXCLUDED_ITEMS
@@ -73,7 +87,8 @@ class PureDecisionEnv:
             self.run.items[self.run.items.index(item)]=replace(item,saved_value=0)
             self._queue_symbol()
 
-    def observe(self):
+    def _choices(self):
+        """Build legal choices without copying the complete game observation."""
         run=self.run
         actions=[];cards=[]
         if self.offer:
@@ -91,6 +106,11 @@ class PureDecisionEnv:
             if run.resources['removals']>=1+int(run.boss.rules.has(25)):
                 actions.extend(f'remove:{i}' for i,s in enumerate(run.inventory) if run.boss.rules.removable(s.type))
         elif run.phase=='rent_due':actions.append('pay_rent')
+        return actions,cards
+
+    def observe(self):
+        run=self.run
+        actions,cards=self._choices()
         terminal=run.phase in ('game_over','executed','won')
         return dict(revision=self.revision,phase=run.phase,terminal=terminal,
                     truncated=False,won=run.phase=='won',floor=run.floor,boss=dict(active=run.boss.active,hp=run.boss.hp,max_hp=run.boss.max_hp,fine_print=__import__('copy').deepcopy(run.boss.fine_print),queued=__import__('copy').deepcopy(run.boss.queued)),coins=run.coins,spins=run.spins,
@@ -98,7 +118,7 @@ class PureDecisionEnv:
                     spins_left=run.spins_left,resources=dict(run.resources),cards=cards,actions=actions,
                     history={k:list(v) for k,v in run.history.items()},
                     persistent=__import__("copy").deepcopy(run.persistent),
-                    symbols=[asdict(s) for s in run.inventory],items=[asdict(i) for i in run.items],
+                    symbols=[_record_snapshot(s) for s in run.inventory],items=[_record_snapshot(i) for i in run.items],
                     decision_context=deepcopy(dict(unlocked=self.unlocked,bossfight=run.bossfight,
                         resume_phase=self.resume_phase,rarity_multiplier=self.rarity_multiplier,
                         offer_kind=self.offer['kind'] if self.offer else None,
@@ -115,7 +135,7 @@ class PureDecisionEnv:
 
     def step(self, action, *, revision=None):
         if revision is not None and revision!=self.revision:raise ValueError('Stale observation')
-        if action not in self.observe()['actions']:raise ValueError('Illegal action')
+        if action not in self._choices()[0]:raise ValueError('Illegal action')
         run=self.run
         coins_before=run.coins
         destroyed_before=len(run.persistent.get('destroyed_items',[]))

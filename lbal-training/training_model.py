@@ -9,7 +9,7 @@ from pure_encoding import StateEncoder,FIELDS
 
 
 def tensor_batch(encoder,states,device):
-    raw=encoder.batch(states);result={}
+    raw=numpy_batch(encoder,states);result={}
     integer={'token_ids','token_kinds','token_attributes','action_kinds','action_targets','action_distributions'}
     boolean={'attribute_mask','value_mask','token_mask','action_mask'}
     for key in integer|boolean|{'token_values','action_values'}:
@@ -21,6 +21,40 @@ def tensor_batch(encoder,states,device):
         heads.append(1 if encoder.ids['phase:choose_item'] in attrs else 0 if encoder.ids['phase:choose_symbol'] in attrs else 2)
     result['policy_head']=torch.tensor(heads,device=device)
     return result
+
+
+def numpy_batch(encoder,states):
+    """Pack directly into contiguous arrays, without expanding numeric arrays into Python scalars."""
+    if not states:raise ValueError('Empty batch')
+    if any(s['schema_sha256']!=encoder.fingerprint for s in states):raise ValueError('Mixed encoder schemas')
+    n=len(states);nt=max(len(s['tokens']) for s in states)
+    na=max(1,max(len(s['actions']) for s in states))
+    nk=max(1,max(len(t['attributes']) for s in states for t in s['tokens']))
+    raw={}
+    for key in ('token_ids','token_kinds'):raw[key]=np.zeros((n,nt),np.int64)
+    raw['token_attributes']=np.zeros((n,nt,nk),np.int64)
+    raw['attribute_mask']=np.zeros((n,nt,nk),bool)
+    raw['token_values']=np.zeros((n,nt,len(FIELDS)),np.float32)
+    raw['value_mask']=np.zeros((n,nt,len(FIELDS)),bool)
+    raw['token_mask']=np.zeros((n,nt),bool)
+    raw['action_kinds']=np.zeros((n,na),np.int64)
+    for key in ('action_targets','action_distributions'):raw[key]=np.full((n,na),-1,np.int64)
+    raw['action_values']=np.zeros((n,na,2),np.float32)
+    raw['action_mask']=np.zeros((n,na),bool)
+    for i,state in enumerate(states):
+        tokens=state['tokens'];actions=state['actions'];t=len(tokens);a=len(actions)
+        raw['token_mask'][i,:t]=True;raw['action_mask'][i,:a]=True
+        raw['token_ids'][i,:t]=[v['id'] for v in tokens]
+        raw['token_kinds'][i,:t]=[v['kind'] for v in tokens]
+        raw['token_values'][i,:t]=[v['values'] for v in tokens]
+        raw['value_mask'][i,:t]=[v['value_mask'] for v in tokens]
+        for j,token in enumerate(tokens):
+            k=len(token['attributes'])
+            raw['token_attributes'][i,j,:k]=token['attributes'];raw['attribute_mask'][i,j,:k]=True
+        for key,field in (('action_kinds','kind'),('action_targets','target'),('action_distributions','distribution')):
+            raw[key][i,:a]=[v[field] for v in actions]
+        if a:raw['action_values'][i,:a]=[v['values'] for v in actions]
+    return raw
 
 
 def mlp(input_dim,hidden,output):return nn.Sequential(nn.Linear(input_dim,hidden),nn.GELU(),nn.Linear(hidden,output))

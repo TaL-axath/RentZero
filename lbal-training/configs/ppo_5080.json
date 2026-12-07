@@ -1,0 +1,24 @@
+{
+  "extends": "ppo_4060ti.json",
+  "name": "ppo_5080",
+  "seed": 20261208,
+  "num_envs": 64,
+  "workers": 8,
+  "rollout_steps": 64,
+  "minibatch_size": 256,
+  "minibatch_token_budget": 32768,
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ]
+}
