@@ -2,9 +2,9 @@
   "state": "collecting",
   "purpose": "training",
   "name": "ppo-f20-toggle-gate-20261208",
-  "pid": 32480,
-  "started_at": "2026-12-08T15:44:29.706728+00:00",
-  "updated_at": "2026-12-08T16:46:32.112413+00:00",
+  "pid": 29296,
+  "started_at": "2026-12-08T17:54:57.419593+00:00",
+  "updated_at": "2026-12-08T18:50:08.052550+00:00",
   "parameters": 1432459,
   "hardware": {
     "device": "cuda",
@@ -13,9 +13,9 @@
     "cpu_count": 16
   },
   "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
-  "update": 563,
-  "steps": 3104768,
-  "elapsed_seconds": 6792.13466739998,
+  "update": 819,
+  "steps": 5201920,
+  "elapsed_seconds": 13065.550038799978,
   "reward_weights": [
     1.0,
     0.0,
@@ -24,10 +24,10 @@
   "floors": [
     20
   ],
-  "rollout_step": 113,
+  "rollout_step": 49,
   "epoch": 4,
   "best_eval_win_rate": 0.246,
   "eval_floor": 20,
-  "eval_done": 499,
+  "eval_done": 498,
   "eval_total": 500
 }
