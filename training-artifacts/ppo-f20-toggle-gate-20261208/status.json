@@ -4,7 +4,7 @@
   "name": "ppo-f20-toggle-gate-20261208",
   "pid": 29296,
   "started_at": "2026-12-08T17:54:57.419593+00:00",
-  "updated_at": "2026-12-08T20:46:10.394325+00:00",
+  "updated_at": "2026-12-08T22:51:09.747956+00:00",
   "parameters": 1432459,
   "hardware": {
     "device": "cuda",
@@ -13,9 +13,9 @@
     "cpu_count": 16
   },
   "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
-  "update": 1023,
-  "steps": 6873088,
-  "elapsed_seconds": 20027.892648699984,
+  "update": 1244,
+  "steps": 8683520,
+  "elapsed_seconds": 27527.2460707,
   "reward_weights": [
     1.0,
     0.0,
@@ -24,8 +24,8 @@
   "floors": [
     20
   ],
-  "rollout_step": 65,
-  "epoch": 1,
+  "rollout_step": 97,
+  "epoch": 2,
   "best_eval_win_rate": 0.3,
   "eval_floor": 20,
   "eval_done": 499,
