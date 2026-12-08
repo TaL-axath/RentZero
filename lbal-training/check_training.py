@@ -78,6 +78,19 @@ def main():
     audit.observe(obs,'toggle:0');assert not audit.actions
     audit.observe(obs,'pick:0');assert audit.actions['decisions']==1 and audit.actions['forced_decisions']==1
     checks.append('Sampler removes idle toggle reversals; selection audit excludes controls and retains forced picks')
+    from evaluation_selection import SelectionActor
+    for cls in (Actor,SelectionActor):
+        masked=cls(123,dict(config,disable_item_toggles=True),*([SymbolSelection()] if cls is SelectionActor else []))
+        masked.reset(config['curriculum'][0])
+        masked.env.run.items=[Item('pool_ball'),Item('symbol_bomb_small')]
+        masked.env.offer=None;masked.env.run.phase='spin';masked.obs=masked.env.observe()
+        native=list(masked.obs['actions']);masked._filter_controls()
+        assert 'toggle:0' in native and 'use:1' in masked.obs['actions']
+        assert masked.obs['actions']==[a for a in native if not a.startswith('toggle:')]
+        for _ in range(10):
+            result=masked.step(masked.obs['actions'][0],config['curriculum'][0])
+            assert not any(a.startswith('toggle:') for a in result['state']['action_labels'])
+    checks.append('Training and evaluation toggle mask preserves use actions and remains active across steps')
     report=dict(passed=len(checks),failed=0,checks=checks,parameters=sum(p.numel() for p in model.parameters()))
     Path(__file__).with_name('training-validation.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 

@@ -1,5 +1,12 @@
 # Conservative migration of item-toggle decisions
 
+Training and evaluation can temporarily suppress item toggles with the top-level
+configuration option `disable_item_toggles: true`. This filters only `toggle:*`
+actions in actors before encoding and forced-action folding. It leaves the game
+rules, `use`/`swap`/`respin` actions, encoder IDs, network structure, gate parameters
+and checkpoint compatibility unchanged. The portable configuration currently
+enables this mask. Set it to `false` to restore toggle decisions.
+
 `model.toggle_gate_prior = 0.001` enables a learned Bernoulli gate over the
 existing candidate policy. The gate predicts whether to toggle an item; the
 original candidate scores determine the conditional distribution within the

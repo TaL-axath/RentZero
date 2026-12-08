@@ -1,6 +1,7 @@
 {
   "extends": "../../training-artifacts/ppo-f20-toggle-gate-20261208/config.json",
   "name": "ppo_f20_toggle_portable",
+  "disable_item_toggles": true,
   "seed": 20261219,
   "cpu_affinity": null,
   "cpu_threads": 2,

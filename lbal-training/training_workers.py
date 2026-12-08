@@ -42,12 +42,15 @@ class Actor:
     def reset(self,plan):
         self.control_toggles=set()
         from exploration_states import maybe_restore
-        if maybe_restore(self,plan):return dict(state=compact(self.encoder,self.obs),summary=self.summary())
+        if maybe_restore(self,plan):
+            self._filter_controls()
+            return dict(state=compact(self.encoder,self.obs),summary=self.summary())
         self.episode_origin='normal';self.curriculum_bucket=None;self.future_seed=None
         self.start_rent_paid=0;self.start_spins=0
         floor=self.rng.choices(plan['floors'],plan['weights'])[0]
         self.game_seed=self.config.get('environment_seed_offset',0)+self.rng.randrange(500_000_000)
         self.obs=self.env.reset(seed=self.game_seed,floor=floor,unlocked=True)
+        self._filter_controls()
         self.action_count=0;self.rerolls=0;self.removals=0;self.boss_seen=False
         # The opening spin is mandatory and has no controllable decision.
         while not self.obs['terminal'] and len(self.obs['actions'])==1:
@@ -57,7 +60,15 @@ class Actor:
     def summary(self):
         return dict({k:self.obs[k] for k in ('phase','floor','coins','rent','rent_paid','spins','spins_left')},
                     origin=self.episode_origin,decision_kind=self.obs['decision_context']['offer_kind'] or 'spin_remove')
+    def _filter_controls(self):
+        if self.config.get('disable_item_toggles',False):
+            self.obs['actions']=[a for a in self.obs['actions'] if not a.startswith('toggle:')]
+        elif self.config.get('canonical_item_toggles',True):
+            self.obs['actions']=[a for a in self.obs['actions'] if not a.startswith('toggle:') or self.obs['items'][int(a.split(':')[1])]['type'] not in self.control_toggles]
+
     def _step(self,action):
+        if self.config.get('disable_item_toggles',False) and action.startswith('toggle:'):
+            raise ValueError('Item toggle actions are disabled by sampler configuration')
         self.action_count+=1
         if self.action_count>self.config['max_episode_actions']:raise RuntimeError('Episode action cap exceeded; refusing to relabel truncation as failure')
         self.rerolls+=action=='reroll';self.removals+=action.startswith('remove:')
@@ -69,8 +80,7 @@ class Actor:
         # the next non-toggle decision. All final enabled/disabled subsets are
         # still reachable; reversing an idle toggle adds no game outcome.
         # PureDecisionEnv retains the unrestricted native toggle semantics.
-        if self.config.get('canonical_item_toggles',True):
-            self.obs['actions']=[a for a in self.obs['actions'] if not a.startswith('toggle:') or self.obs['items'][int(a.split(':')[1])]['type'] not in self.control_toggles]
+        self._filter_controls()
         self.boss_seen|=before['boss']['active'] or self.obs['boss']['active']
         rewards=np.array([float(self.obs['won']),max(0,min(12,self.obs['rent_paid'])-min(12,before['rent_paid']))/12,
             max(0,before['boss']['hp']-self.obs['boss']['hp'])/before['boss']['max_hp'] if before['boss']['active'] else 0],dtype=np.float32)
