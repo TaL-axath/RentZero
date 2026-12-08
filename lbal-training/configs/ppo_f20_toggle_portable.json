@@ -1,0 +1,17 @@
+{
+  "extends": "../../training-artifacts/ppo-f20-toggle-gate-20261208/config.json",
+  "name": "ppo_f20_toggle_portable",
+  "seed": 20261219,
+  "cpu_affinity": null,
+  "cpu_threads": 2,
+  "num_envs": 32,
+  "workers": 4,
+  "rollout_steps": 128,
+  "minibatch_size": 128,
+  "minibatch_token_budget": 16384,
+  "rollout_cache_max_mb": 512,
+  "eval_batch_size": 16,
+  "updates": 3000,
+  "eval_updates": [400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000],
+  "state_curriculum": null
+}
