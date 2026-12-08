@@ -1,0 +1,25 @@
+{
+  "selected_arm": "c",
+  "update": 366,
+  "parameters": 1430794,
+  "development": {
+    "wins": 131,
+    "games": 500,
+    "win_rate": 0.262
+  },
+  "fresh_holdout": {
+    "wins": 483,
+    "games": 2000,
+    "win_rate": 0.2415
+  },
+  "selection_rule": "Highest development win rate among local A/B/C; holdout used only after selection; remote legacy checkpoints not compared",
+  "sha256": "64e5b3abc1d4b69ff3fd59e24cb27739490b37e6dcc15dff75eb61b9cecc2604",
+  "resume_from_repository_root": "python lbal-training/launch_training.py --config training-artifacts/f20-exploration-20261208/config.json --run f20-economics-resume --resume training-artifacts/f20-exploration-20261208/best.pt",
+  "notes": [
+    "best.pt retains original model and optimizer unchanged",
+    "Use accompanying config.json to replace machine-specific curriculum path",
+    "Saved configuration finishes at update 489; adjust updates and evaluation schedule for a longer run",
+    "This snapshot uses 44 relationship and 28 economic features",
+    "pool.pkl is the original locally generated curriculum pool"
+  ]
+}

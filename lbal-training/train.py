@@ -1,6 +1,6 @@
 """Synchronous PPO with component critics, masked auxiliary labels and JSONL telemetry."""
 import argparse
-from collections import deque
+from collections import deque,defaultdict
 from datetime import datetime,timezone
 import json
 import math
@@ -15,6 +15,7 @@ import torch
 from torch.nn import functional as F
 from training_model import StateEncoder,PolicyValueNet,tensor_batch
 from training_workers import VectorActors,Actor
+from training_arrays import token_count
 
 HERE=Path(__file__).resolve().parent
 
@@ -90,12 +91,12 @@ def minibatches(states,size,token_budget,rng):
     # Shuffle buckets, sort within each bucket to reduce padding; token budgets
     # limit padding memory, without dropping any long state or any instance.
     for begin in range(0,len(indices),size*8):
-        bucket=sorted(indices[begin:begin+size*8],key=lambda i:len(states[i]['tokens']))
+        bucket=sorted(indices[begin:begin+size*8],key=lambda i:token_count(states[i]))
         cursor=0
         while cursor<len(bucket):
             batch=[];maximum=0
             while cursor<len(bucket) and len(batch)<size:
-                index=bucket[cursor];newmax=max(maximum,len(states[index]['tokens']))
+                index=bucket[cursor];newmax=max(maximum,token_count(states[index]))
                 if batch and newmax*(len(batch)+1)>token_budget:break
                 batch.append(index);maximum=newmax;cursor+=1
             yield np.asarray(batch,dtype=np.int64)
@@ -113,15 +114,18 @@ def episode_stats(episodes):
 
 
 def evaluate(model,encoder,config,device,progress=None):
+    from evaluation_selection import SymbolSelection,SelectionActor
+    config=dict(config,state_curriculum=None)  # all promotion evaluations are full normal starts
     model.eval();reports=[]
     for floor in config['eval_floors']:
-        count=config['eval_episodes_per_floor'];next_id=0;active=[];episodes=[]
+        count=config['eval_episodes_per_floor'];next_id=0;active=[];episodes=[];selection=SymbolSelection()
         plan=dict(floors=[floor],weights=[1])
         def add():
             nonlocal next_id
-            actor=Actor(config['eval_seed_base']+floor*10000+next_id,dict(config,environment_seed_offset=config.get('eval_environment_seed_offset',1_000_000_000)));next_id+=1
+            actor=SelectionActor(config['eval_seed_base']+floor*10000+next_id,dict(config,environment_seed_offset=config.get('eval_environment_seed_offset',1_000_000_000)),selection);next_id+=1
             active.append([actor,actor.reset(plan)['state']])
-        for _ in range(min(8,count)):add()
+        eval_batch=config.get('eval_batch_size',8)
+        for _ in range(min(eval_batch,count)):add()
         steps=0
         while active:
             with torch.no_grad():out=model(tensor_batch(encoder,[x[1] for x in active],device));indices=out['logits'].argmax(-1).cpu().tolist()
@@ -131,16 +135,17 @@ def evaluate(model,encoder,config,device,progress=None):
                 if row['done']:episodes.append(row['episode'])
                 else:retained.append([actor,row['state']])
             active=retained
-            while len(active)<8 and next_id<count:add()
+            while len(active)<eval_batch and next_id<count:add()
             steps+=1
             if progress and steps%20==0:progress(floor,len(episodes),count)
         wins=sum(e['won'] for e in episodes);entered=sum(e['boss_entered'] for e in episodes)
         reports.append(dict(floor=floor,wins=wins,episodes=count,win_rate=wins/count,confidence95=wilson(wins,count),boss_entry_rate=entered/count,boss_win_rate=wins/entered if entered else None,mean_rent_paid=sum(e['rent_paid'] for e in episodes)/count,
-                            rent_survival=[sum(e['rent_paid']>=r for e in episodes)/count for r in range(1,13)],seed_base=config['eval_seed_base'],environment_seed_offset=config.get('eval_environment_seed_offset',1_000_000_000),seeds=[e['seed'] for e in episodes],policy='greedy',unlocked=True))
+                            rent_survival=[sum(e['rent_paid']>=r for e in episodes)/count for r in range(1,13)],seed_base=config['eval_seed_base'],environment_seed_offset=config.get('eval_environment_seed_offset',1_000_000_000),seeds=[e['seed'] for e in episodes],policy='greedy',unlocked=True,origin='normal'))
+        reports[-1]['symbol_selection']=selection.report()
     return reports
 
 
-def train(config,run_dir,resume=None):
+def train(config,run_dir,resume=None,stop_at=None):
     if config.get('cpu_affinity') is not None:
         cpus=config['cpu_affinity']
         if not cpus or any(type(c) is not int or c<0 or c>=os.cpu_count() for c in cpus):
@@ -172,16 +177,17 @@ def train(config,run_dir,resume=None):
     hardware=dict(device=str(device),gpu=torch.cuda.get_device_name(device) if device.type=='cuda' else None,torch=torch.__version__,cpu_count=os.cpu_count())
     atomic_json(run_dir/'config.json',config)
     parameter_count=sum(p.numel() for p in model.parameters())
-    started=time.perf_counter();window=deque(maxlen=200);actors=None;last_update=start_update-1
+    started=time.perf_counter();window=deque(maxlen=200);midwindow=deque(maxlen=200);actors=None;last_update=start_update-1
     if resume and (run_dir/'metrics.jsonl').exists():
         for line in (run_dir/'metrics.jsonl').read_text(encoding='utf8').splitlines():
             row=json.loads(line)
-            if row.get('type')=='episode':window.append(row)
+            if row.get('type')=='episode' and row.get('economic_dim',0)==config['model'].get('economic_dim',0):
+                (midwindow if row.get('origin')=='curriculum' else window).append(row)
     status=dict(state='starting',purpose=config['purpose'],name=run_dir.name,pid=os.getpid(),started_at=timestamp(),updated_at=timestamp(),parameters=parameter_count,hardware=hardware,schema_sha256=encoder.fingerprint,update=last_update,steps=steps)
     def heartbeat(**changes):
         status.update(changes,updated_at=timestamp(),elapsed_seconds=elapsed_prior+time.perf_counter()-started);write_heartbeat(run_dir/'status.json',status)
     def log(row):
-        row=dict(row,time=timestamp(),purpose=config['purpose'])
+        row=dict(row,time=timestamp(),purpose=config['purpose'],economic_dim=config['model'].get('economic_dim',0),economic_sha256=config['model'].get('economic_sha256'))
         with (run_dir/'metrics.jsonl').open('a',encoding='utf8') as file:file.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n')
     def checkpoint(name,update):
         blob=dict(model=model.state_dict(),optimizer=optimizer.state_dict(),config=config,schema_sha256=encoder.fingerprint,update=update,steps=steps,best_score=best_score,elapsed_seconds=elapsed_prior+time.perf_counter()-started)
@@ -195,10 +201,13 @@ def train(config,run_dir,resume=None):
             progress=(update-1)/max(1,config['updates']-1)
             lr=config['learning_rate']+(config['final_learning_rate']-config['learning_rate'])*progress
             entropy_coefficient=config['entropy_start']+(config['entropy_end']-config['entropy_start'])*progress
+            for stage in config.get('entropy_schedule',[]):
+                if update>=stage['from_update']:entropy_coefficient=stage['coefficient']
             for group in optimizer.param_groups:group['lr']=lr
             heartbeat(state='collecting',update=update,steps=steps,reward_weights=weights.tolist(),floors=plan['floors'])
             states=[];action_rows=[];logps=[];value_rows=[];reward_rows=[];done_rows=[];results=[];new_episodes=0;spins=0
             packing_seconds=inference_seconds=actor_seconds=0.
+            decision_entropy=defaultdict(lambda: [0,0.,0.,0]);origin_steps=defaultdict(int)
             model.eval()
             for t in range(config['rollout_steps']):
                 batch_states=[o['state'] for o in observations]
@@ -207,6 +216,10 @@ def train(config,run_dir,resume=None):
                 with torch.no_grad():
                     out=model(packed);distribution=torch.distributions.Categorical(logits=out['logits']);actions=distribution.sample()
                     logps.append(distribution.log_prob(actions).cpu().numpy());value_rows.append(out['values'].cpu().numpy());indices=actions.cpu().tolist()
+                    if t%16==0:
+                        entropy_values=distribution.entropy().cpu().tolist();max_probs=distribution.probs.max(-1).values.cpu().tolist()
+                        for observation,state,h,p in zip(observations,batch_states,entropy_values,max_probs):
+                            z=decision_entropy[observation['summary']['decision_kind']];z[0]+=1;z[1]+=h;z[2]+=h/max(1e-8,math.log(max(2,len(state['action_labels']))));z[3]+=p>.99
                 inference_seconds+=time.perf_counter()-segment
                 labels=[s['action_labels'][i] for s,i in zip(batch_states,indices)]
                 segment=time.perf_counter()
@@ -216,8 +229,9 @@ def train(config,run_dir,resume=None):
                 # Auxiliary labels need only scalar outcomes, not another copy of states.
                 results.append([{k:r[k] for k in ('done','income','rent_event')} for r in rows])
                 for before,row in zip(observations,rows):
+                    origin_steps[before['summary'].get('origin','normal')]+=1
                     if row['episode']:
-                        window.append(row['episode']);new_episodes+=1
+                        (midwindow if row['episode'].get('origin')=='curriculum' else window).append(row['episode']);new_episodes+=1
                         log(dict(type='episode',update=update,steps=steps+t*config['num_envs'],**row['episode']))
                         spins+=max(0,row['episode']['spins']-before['summary']['spins'])
                     else:spins+=max(0,row['summary']['spins']-before['summary']['spins'])
@@ -230,21 +244,32 @@ def train(config,run_dir,resume=None):
             actions_np=np.asarray(action_rows).reshape(-1);old_logps=np.asarray(logps).reshape(-1);targets=returns.reshape(-1,3)
             rent_y,rent_mask,income_y,income_mask=auxiliary_targets(results)
             collection_seconds=time.perf_counter()-cycle;steps+=len(states);heartbeat(state='learning',steps=steps)
+            from rollout_cache import RolloutCache
+            cache_started=time.perf_counter();rollout_cache=None
+            target_arrays=dict(actions=actions_np,logps=old_logps,advantages=advantages,returns=targets,rent=rent_y,rent_mask=rent_mask,income=income_y,income_mask=income_mask)
+            if config.get('rollout_tensor_cache',False):
+                rollout_cache=RolloutCache(encoder,states,device,target_arrays,config.get('rollout_cache_max_mb',512))
+            cache_build_seconds=time.perf_counter()-cache_started;update_packing_seconds=0.
             model.train();stats=[];early=False;epochs_completed=0
             rng=np.random.default_rng(config['seed']+update)
             for epoch in range(config['ppo_epochs']):
                 for index in minibatches(states,config['minibatch_size'],config['minibatch_token_budget'],rng):
-                    b=tensor_batch(encoder,[states[i] for i in index],device);out=model(b)
-                    tensor=lambda array,dtype=torch.float32:torch.as_tensor(array[index],dtype=dtype,device=device)
-                    distribution=torch.distributions.Categorical(logits=out['logits']);new_logp=distribution.log_prob(tensor(actions_np,torch.long))
-                    log_ratio=new_logp-tensor(old_logps);ratio=log_ratio.exp();adv=tensor(advantages)
+                    packing_started=time.perf_counter()
+                    if rollout_cache is not None and rollout_cache.enabled:
+                        b,y=rollout_cache.batch(index)
+                    else:
+                        b=tensor_batch(encoder,[states[i] for i in index],device)
+                        y={key:torch.as_tensor(value[index],device=device) for key,value in target_arrays.items()}
+                    update_packing_seconds+=time.perf_counter()-packing_started;out=model(b)
+                    distribution=torch.distributions.Categorical(logits=out['logits']);new_logp=distribution.log_prob(y['actions'])
+                    log_ratio=new_logp-y['logps'];ratio=log_ratio.exp();adv=y['advantages']
                     kl=((ratio-1)-log_ratio).mean()
                     if float(kl.detach())>config['target_kl']*config['kl_stop_multiplier']:early=True;break
                     policy_loss=-torch.minimum(ratio*adv,ratio.clamp(1-config['clip_ratio'],1+config['clip_ratio'])*adv).mean()
-                    value_loss=F.mse_loss(out['values'],tensor(targets))
-                    rm=tensor(rent_mask,torch.bool);im=tensor(income_mask,torch.bool)
-                    rent_loss=F.binary_cross_entropy_with_logits(out['rent'][rm],tensor(rent_y)[rm]) if rm.any() else out['rent'].sum()*0
-                    error=tensor(income_y)[:,None]-out['income'];taus=torch.tensor([.1,.5,.9],device=device)
+                    value_loss=F.mse_loss(out['values'],y['returns'])
+                    rm=y['rent_mask'];im=y['income_mask']
+                    rent_loss=F.binary_cross_entropy_with_logits(out['rent'][rm],y['rent'][rm]) if rm.any() else out['rent'].sum()*0
+                    error=y['income'][:,None]-out['income'];taus=torch.tensor([.1,.5,.9],device=device)
                     income_loss=(torch.maximum(taus*error,(taus-1)*error)[im]).mean() if im.any() else out['income'].sum()*0
                     entropy=distribution.entropy().mean()
                     loss=policy_loss+config['value_coefficient']*value_loss+config['rent_aux_coefficient']*rent_loss+config['income_aux_coefficient']*income_loss-entropy_coefficient*entropy
@@ -262,17 +287,27 @@ def train(config,run_dir,resume=None):
             record=dict(type='train',update=update,steps=steps,elapsed_seconds=elapsed_prior+time.perf_counter()-started,learning_rate=lr,entropy_coefficient=entropy_coefficient,rent_weight=float(weights[1]),boss_weight=float(weights[2]),floors=plan['floors'],samples=len(states),new_episodes=new_episodes,policy_steps_per_second=len(states)/collection_seconds,spins_per_second=spins/collection_seconds,collection_seconds=collection_seconds,update_seconds=time.perf_counter()-cycle,epochs_completed=epochs_completed,kl_early_stop=early,value_explained_variance=ev,rent_label_fraction=float(rent_mask.mean()),income_label_fraction=float(income_mask.mean()),gpu_peak_mb=torch.cuda.max_memory_allocated(device)/2**20 if device.type=='cuda' else 0.,**averaged,**episode_stats(list(window)))
             # Wall times: inference includes pending CUDA work and CPU readback;
             # these are pipeline diagnostics, not CUDA kernel profiler timings.
-            record.update(relation_sha256=config['model'].get('relation_sha256'),relation_dim=config['model'].get('relation_dim',0),packing_seconds=packing_seconds,inference_seconds=inference_seconds,actor_seconds=actor_seconds,packing_implementation='cached_state_arrays_v2',packed_ipc=config.get('packed_ipc',True))
+            record.update(relation_sha256=config['model'].get('relation_sha256'),relation_dim=config['model'].get('relation_dim',0),packing_seconds=packing_seconds,inference_seconds=inference_seconds,actor_seconds=actor_seconds,packing_implementation='array_only_ragged_v3' if config.get('array_only_ipc',False) else 'cached_state_arrays_v2',packed_ipc=config.get('packed_ipc',True))
+            record.update(array_only_ipc=config.get('array_only_ipc',False),rollout_cache_enabled=bool(rollout_cache is not None and rollout_cache.enabled),rollout_cache_bytes=rollout_cache.bytes if rollout_cache else 0,rollout_cache_fallback=rollout_cache.reason if rollout_cache else None,cache_build_seconds=cache_build_seconds,update_packing_seconds=update_packing_seconds)
+            rollout_cache=None
+            record.update(train_origin='normal',curriculum_stats=episode_stats(list(midwindow)),
+                          curriculum_reset_probability=config.get('state_curriculum',{}).get('probability',0) if config.get('state_curriculum') else 0)
+            record.update(origin_decisions=dict(origin_steps),decision_entropy={k:dict(samples=z[0],entropy=z[1]/z[0],normalized_entropy=z[2]/z[0],pmax_over_99=z[3]/z[0]) for k,z in decision_entropy.items()})
             log(record);print(json.dumps(record,ensure_ascii=False),flush=True)
-            if update%config['eval_every']==0 or update==config['updates']:
+            if (update in config['eval_updates'] if 'eval_updates' in config else update%config['eval_every']==0) or update==config['updates']:
                 heartbeat(state='evaluating')
                 evaluations=evaluate(model,encoder,config,device,lambda floor,done,total:heartbeat(eval_floor=floor,eval_done=done,eval_total=total))
-                for evaluation in evaluations:log(dict(type='eval',update=update,steps=steps,**evaluation))
+                for evaluation in evaluations:
+                    audit_path=run_dir/f'symbol-selection-u{update}-f{evaluation["floor"]}.json'
+                    atomic_json(audit_path,dict(update=update,floor=evaluation['floor'],episodes=evaluation['episodes'],wins=evaluation['wins'],economic_dim=config['model'].get('economic_dim',0),**evaluation['symbol_selection']))
+                    log(dict(type='eval',update=update,steps=steps,**evaluation))
                 target=next((r for r in evaluations if r['floor']==20),evaluations[-1]);score=target['win_rate']
                 if score>best_score:best_score=score;checkpoint('best.pt',update)
             if update%config['checkpoint_every']==0 or update==config['updates']:checkpoint('latest.pt',update)
             if (run_dir/'STOP_AFTER_UPDATE').exists():
                 checkpoint('latest.pt',update);heartbeat(state='stopped',update=update,steps=steps);return
+            if stop_at is not None and update>=stop_at and update<config['updates']:
+                checkpoint('latest.pt',update);heartbeat(state='waiting',update=update,steps=steps,best_eval_win_rate=best_score);return
             heartbeat(state='between_updates',update=update,steps=steps,best_eval_win_rate=best_score)
         heartbeat(state='completed',update=last_update,steps=steps)
     except KeyboardInterrupt:
@@ -285,14 +320,14 @@ def train(config,run_dir,resume=None):
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--config',default=str(HERE/'configs/ppo_4060ti.json'));parser.add_argument('--run',default=None);parser.add_argument('--resume');parser.add_argument('--updates',type=int);args=parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--config',default=str(HERE/'configs/ppo_4060ti.json'));parser.add_argument('--run',default=None);parser.add_argument('--resume');parser.add_argument('--updates',type=int);parser.add_argument('--stop-at',type=int);args=parser.parse_args()
     config=load_config(args.config)
     if args.updates is not None:config['updates']=args.updates
     if min(config['updates'],config['num_envs'],config['rollout_steps'],config['minibatch_size'])<1:raise ValueError('Positive training dimensions required')
     name=args.run or datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+config['name']
     if not name or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_' for c in name):raise ValueError('Run name must be an ASCII identifier')
     os.environ.setdefault('OMP_NUM_THREADS','1')
-    train(config,HERE/'runs'/name,args.resume)
+    train(config,HERE/'runs'/name,args.resume,args.stop_at)
 
 
 if __name__=='__main__':main()

@@ -1,0 +1,99 @@
+{
+  "name": "f20-explore-001-c",
+  "purpose": "training",
+  "seed": 20261218,
+  "device": "cuda",
+  "cpu_threads": 2,
+  "num_envs": 32,
+  "workers": 16,
+  "rollout_steps": 128,
+  "updates": 489,
+  "minibatch_size": 128,
+  "minibatch_token_budget": 16384,
+  "ppo_epochs": 4,
+  "model": {
+    "width": 128,
+    "layers": 3,
+    "heads": 4,
+    "ff_width": 512,
+    "relation_dim": 44,
+    "relation_sha256": "6c5507e32edff5a36e7ae0419fc0434e1c2beb9ffa612effbeb502764cb5badc",
+    "economic_dim": 28,
+    "economic_sha256": "49788b26e5cfb294adafa3d5af577f7b49f46c71bf9bb24574c95d129395e215"
+  },
+  "learning_rate": 2e-05,
+  "final_learning_rate": 2e-05,
+  "adam_eps": 1e-05,
+  "weight_decay": 0.0001,
+  "gamma": 1.0,
+  "gae_lambda": 0.97,
+  "clip_ratio": 0.2,
+  "target_kl": 0.02,
+  "kl_stop_multiplier": 1.5,
+  "max_grad_norm": 0.5,
+  "value_coefficient": 0.5,
+  "rent_aux_coefficient": 0.1,
+  "income_aux_coefficient": 0.05,
+  "entropy_start": 0.0044502900580116024,
+  "entropy_end": 0.0044502900580116024,
+  "rent_weight": 0.0,
+  "boss_weight": 0.0,
+  "shaping_hold_updates": 0,
+  "shaping_zero_update": 1,
+  "curriculum": [
+    {
+      "from_update": 1,
+      "floors": [
+        20
+      ],
+      "weights": [
+        1
+      ]
+    }
+  ],
+  "eval_every": 122,
+  "eval_episodes_per_floor": 500,
+  "eval_floors": [
+    20
+  ],
+  "eval_seed_base": 900000000,
+  "eval_environment_seed_offset": 1000000000,
+  "checkpoint_every": 25,
+  "max_episode_actions": 10000,
+  "eval_batch_size": 32,
+  "environment_seed_offset": 8000000000,
+  "eval_updates": [
+    122,
+    244,
+    366,
+    489
+  ],
+  "experiment": {
+    "suite": "exploration-001",
+    "arm": "c",
+    "source_update": 3550,
+    "source_sha256": "e8163504426671bb2edf19ee9bf38162ff8f4a3035e6a38b321d0aca2eb04662",
+    "normal_evaluation": true,
+    "feature_stage": "economics-v1",
+    "feature_from_update": 201,
+    "performance_from_update": 326
+  },
+  "entropy_schedule": [
+    {
+      "from_update": 1,
+      "coefficient": 0.015
+    },
+    {
+      "from_update": 245,
+      "coefficient": 0.008
+    }
+  ],
+  "state_curriculum": {
+    "path": "training-artifacts/f20-exploration-20261208/pool.pkl",
+    "sha256": "7b0a44e4725868f8f4043e2c432cb7a7b959d5223d229b2fe55ace6b2d65dccb",
+    "probability": 0.25
+  },
+  "array_only_ipc": true,
+  "rollout_tensor_cache": true,
+  "rollout_cache_max_mb": 512
+}

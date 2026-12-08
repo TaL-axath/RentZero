@@ -17,7 +17,14 @@ def compact(encoder,obs):
         from candidate_relations import candidate_features, FINGERPRINT
         state['relations'],state['relation_mask']=candidate_features(obs)
         state['relation_sha256']=FINGERPRINT
+    if getattr(encoder,'economic_features',False):
+        from candidate_economics import candidate_features as economic_features,FINGERPRINT as ECONOMIC_FINGERPRINT
+        state['economics'],state['economic_mask']=economic_features(obs)
+        state['economic_sha256']=ECONOMIC_FINGERPRINT
     arrays=state_arrays(state);state['_arrays']=arrays
+    if getattr(encoder,'array_only',False):
+        state.pop('tokens');state.pop('actions')
+        return state
     values=arrays['token_values'];masks=arrays['value_mask']
     for i,token in enumerate(state['tokens']):
         token['values']=values[i]
@@ -28,8 +35,15 @@ def compact(encoder,obs):
 class Actor:
     def __init__(self,seed,config):
         self.rng=random.Random(seed);self.env=PureDecisionEnv();self.encoder=StateEncoder();self.config=config
+        self.curriculum_rng=random.Random(seed ^ 0x6A09E667)
         self.encoder.relation_features=bool(config.get('model',{}).get('relation_dim',0))
+        self.encoder.economic_features=bool(config.get('model',{}).get('economic_dim',0))
+        self.encoder.array_only=config.get('array_only_ipc',False)
     def reset(self,plan):
+        from exploration_states import maybe_restore
+        if maybe_restore(self,plan):return dict(state=compact(self.encoder,self.obs),summary=self.summary())
+        self.episode_origin='normal';self.curriculum_bucket=None;self.future_seed=None
+        self.start_rent_paid=0;self.start_spins=0
         floor=self.rng.choices(plan['floors'],plan['weights'])[0]
         self.game_seed=self.config.get('environment_seed_offset',0)+self.rng.randrange(500_000_000)
         self.obs=self.env.reset(seed=self.game_seed,floor=floor,unlocked=True)
@@ -40,7 +54,8 @@ class Actor:
         if self.obs['terminal']:raise RuntimeError('Initial forced actions reached terminal unexpectedly')
         return dict(state=compact(self.encoder,self.obs),summary=self.summary())
     def summary(self):
-        return {k:self.obs[k] for k in ('phase','floor','coins','rent','rent_paid','spins','spins_left')}
+        return dict({k:self.obs[k] for k in ('phase','floor','coins','rent','rent_paid','spins','spins_left')},
+                    origin=self.episode_origin,decision_kind=self.obs['decision_context']['offer_kind'] or 'spin_remove')
     def _step(self,action):
         self.action_count+=1
         if self.action_count>self.config['max_episode_actions']:raise RuntimeError('Episode action cap exceeded; refusing to relabel truncation as failure')
@@ -64,6 +79,8 @@ class Actor:
             if rent_event is None:rent_event=float(self.obs['won'])
             episode=dict(seed=self.game_seed,won=self.obs['won'],phase=self.obs['phase'],floor=self.obs['floor'],rent_paid=self.obs['rent_paid'],spins=self.obs['spins'],actions=self.action_count,boss_entered=self.boss_seen,
                          rent_gap=max(0,(self.obs['rent'] or 0)-self.obs['coins'])/max(1,self.obs['rent'] or 1),rerolls_used=self.rerolls,removals_used=self.removals,rerolls_left=self.obs['resources']['rerolls'],removals_left=self.obs['resources']['removals'])
+            episode.update(origin=self.episode_origin,start_rent_paid=self.start_rent_paid,start_spins=self.start_spins,
+                           curriculum_bucket=self.curriculum_bucket,future_seed=self.future_seed)
             next_state=self.reset(plan)
         else:next_state=dict(state=compact(self.encoder,self.obs),summary=self.summary())
         return dict(next_state,rewards=rewards,done=done,episode=episode,income=first_income,rent_event=rent_event)
@@ -99,7 +116,7 @@ def worker(connection,seeds,config):
             if command=='reset':result=[a.reset(payload) for a in actors]
             else:
                 actions,plan=payload;result=[a.step(action,plan) for a,action in zip(actors,actions)]
-            connection.send(('ok',pack_rows(result) if config.get('packed_ipc',True) else result))
+            connection.send(('ok',pack_rows(result) if config.get('packed_ipc',True) and not config.get('array_only_ipc',False) else result))
     except BaseException:connection.send(('error',traceback.format_exc()))
     finally:connection.close()
 
@@ -120,7 +137,7 @@ class VectorActors:
         for connection in self.connections:
             status,data=connection.recv()
             if status!='ok':raise RuntimeError(data)
-            result.extend(unpack_rows(data) if self.config.get('packed_ipc',True) else data)
+            result.extend(unpack_rows(data) if self.config.get('packed_ipc',True) and not self.config.get('array_only_ipc',False) else data)
         return result
     def reset(self,plan):
         if self.local is not None:return [a.reset(plan) for a in self.local]

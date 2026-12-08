@@ -1,6 +1,12 @@
 """Contiguous arrays for immutable rollout states; no PyTorch in CPU workers."""
 import numpy as np
 
+def token_count(state):
+    return len(state['_arrays']['token_ids']) if '_arrays' in state else len(state['tokens'])
+
+def action_count(state):
+    return len(state['_arrays']['action_kinds']) if '_arrays' in state else len(state['actions'])
+
 def state_arrays(state):
     tokens=state['tokens'];actions=state['actions'];t=len(tokens);a=len(actions)
     k=max(1,max(len(x['attributes']) for x in tokens))

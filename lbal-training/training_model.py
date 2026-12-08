@@ -6,7 +6,7 @@ import numpy as np
 import torch
 from torch import nn
 from pure_encoding import StateEncoder,FIELDS
-from training_arrays import state_arrays
+from training_arrays import state_arrays,token_count,action_count
 
 
 def tensor_batch(encoder,states,device):
@@ -18,7 +18,7 @@ def tensor_batch(encoder,states,device):
         result[key]=torch.as_tensor(np.asarray(raw[key],dtype=dtype),device=device)
     heads=[]
     for state in states:
-        attrs=state['tokens'][0]['attributes']
+        attrs=state['_arrays']['token_attributes'][0] if '_arrays' in state else state['tokens'][0]['attributes']
         heads.append(1 if encoder.ids['phase:choose_item'] in attrs else 0 if encoder.ids['phase:choose_symbol'] in attrs else 2)
     result['policy_head']=torch.tensor(heads,device=device)
     if 'relations' in states[0]:
@@ -26,9 +26,17 @@ def tensor_batch(encoder,states,device):
         if any(s.get('relation_sha256')!=FINGERPRINT for s in states):raise ValueError('Relation schema mismatch')
         d=len(FEATURES);extra=np.zeros((len(states),raw['action_mask'].shape[1],2*d),np.float32)
         for i,state in enumerate(states):
-            a=len(state['actions']);extra[i,:a,:d]=state['relations'];extra[i,:a,d:]=state['relation_mask']
+            a=action_count(state);extra[i,:a,:d]=state['relations'];extra[i,:a,d:]=state['relation_mask']
         result['relations']=torch.as_tensor(extra,device=device)
     elif any('relations' in s for s in states):raise ValueError('Mixed relation feature batches')
+    if 'economics' in states[0]:
+        from candidate_economics import FIELDS as ECONOMIC_FIELDS,FINGERPRINT as ECONOMIC_FINGERPRINT
+        if any(s.get('economic_sha256')!=ECONOMIC_FINGERPRINT for s in states):raise ValueError('Economic schema mismatch')
+        d=len(ECONOMIC_FIELDS);extra=np.zeros((len(states),raw['action_mask'].shape[1],2*d),np.float32)
+        for i,state in enumerate(states):
+            a=action_count(state);extra[i,:a,:d]=state['economics'];extra[i,:a,d:]=state['economic_mask']
+        result['economics']=torch.as_tensor(extra,device=device)
+    elif any('economics' in s for s in states):raise ValueError('Mixed economic feature batches')
     return result
 
 
@@ -36,8 +44,8 @@ def numpy_batch(encoder,states):
     """Pack directly into contiguous arrays, without expanding numeric arrays into Python scalars."""
     if not states:raise ValueError('Empty batch')
     if any(s['schema_sha256']!=encoder.fingerprint for s in states):raise ValueError('Mixed encoder schemas')
-    n=len(states);nt=max(len(s['tokens']) for s in states)
-    na=max(1,max(len(s['actions']) for s in states))
+    n=len(states);nt=max(token_count(s) for s in states)
+    na=max(1,max(action_count(s) for s in states))
     prepared=[s['_arrays'] if '_arrays' in s else state_arrays(s) for s in states]
     nk=max(arr['token_attributes'].shape[1] for arr in prepared)
     raw={}
@@ -52,7 +60,7 @@ def numpy_batch(encoder,states):
     raw['action_values']=np.zeros((n,na,2),np.float32)
     raw['action_mask']=np.zeros((n,na),bool)
     for i,state in enumerate(states):
-        tokens=state['tokens'];actions=state['actions'];t=len(tokens);a=len(actions)
+        t=token_count(state);a=action_count(state)
         raw['token_mask'][i,:t]=True;raw['action_mask'][i,:a]=True
         arrays=prepared[i];k=arrays['token_attributes'].shape[1]
         for key in ('token_ids','token_kinds','token_values','value_mask'):raw[key][i,:t]=arrays[key]
@@ -85,6 +93,12 @@ class PolicyValueNet(nn.Module):
             if config['relation_dim']!=len(FEATURES) or config.get('relation_sha256')!=FINGERPRINT:raise ValueError('Relation model schema mismatch')
             self.relation_projection=nn.Linear(2*len(FEATURES),d)
             nn.init.zeros_(self.relation_projection.weight);nn.init.zeros_(self.relation_projection.bias)
+        self.economic_projection=None
+        if config.get('economic_dim',0):
+            from candidate_economics import FIELDS as ECONOMIC_FIELDS,FINGERPRINT as ECONOMIC_FINGERPRINT
+            if config['economic_dim']!=len(ECONOMIC_FIELDS) or config.get('economic_sha256')!=ECONOMIC_FINGERPRINT:raise ValueError('Economic model schema mismatch')
+            self.economic_projection=nn.Linear(2*len(ECONOMIC_FIELDS),d)
+            nn.init.zeros_(self.economic_projection.weight);nn.init.zeros_(self.economic_projection.bias)
         for head in self.policy:
             nn.init.orthogonal_(head[-1].weight,gain=.01);nn.init.zeros_(head[-1].bias)
         for head in self.values:nn.init.zeros_(head[-1].weight);nn.init.zeros_(head[-1].bias)
@@ -102,6 +116,7 @@ class PolicyValueNet(nn.Module):
             return r*(index>=0).unsqueeze(-1)
         action=self.action(b['action_kinds'])+self.cost(b['action_values'])
         if self.relation_projection is not None:action=action+self.relation_projection(b['relations'])
+        if self.economic_projection is not None:action=action+self.economic_projection(b['economics'])
         z=torch.cat((g[:,None].expand(-1,a,-1),referenced('action_targets'),action,referenced('action_distributions')),-1)
         scores=torch.stack([head(z).squeeze(-1) for head in self.policy],-1)
         logits=scores.gather(-1,b['policy_head'][:,None,None].expand(-1,a,1)).squeeze(-1)
