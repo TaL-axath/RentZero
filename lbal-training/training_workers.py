@@ -12,7 +12,8 @@ from training_arrays import state_arrays
 
 
 def compact(encoder,obs):
-    state=encoder.encode(obs);state.pop('draft_distributions')
+    direct=getattr(encoder,'array_only',False) and getattr(encoder,'direct_arrays',True)
+    state=encoder.encode(obs,array_output=direct);state.pop('draft_distributions')
     if getattr(encoder,'relation_features',False):
         from candidate_relations import candidate_features, FINGERPRINT
         state['relations'],state['relation_mask']=candidate_features(obs)
@@ -21,9 +22,9 @@ def compact(encoder,obs):
         from candidate_economics import candidate_features as economic_features,FINGERPRINT as ECONOMIC_FINGERPRINT
         state['economics'],state['economic_mask']=economic_features(obs)
         state['economic_sha256']=ECONOMIC_FINGERPRINT
-    arrays=state_arrays(state);state['_arrays']=arrays
+    arrays=state['_arrays'] if direct else state_arrays(state);state['_arrays']=arrays
     if getattr(encoder,'array_only',False):
-        state.pop('tokens');state.pop('actions')
+        state.pop('tokens',None);state.pop('actions',None)
         return state
     values=arrays['token_values'];masks=arrays['value_mask']
     for i,token in enumerate(state['tokens']):
@@ -39,6 +40,7 @@ class Actor:
         self.encoder.relation_features=bool(config.get('model',{}).get('relation_dim',0))
         self.encoder.economic_features=bool(config.get('model',{}).get('economic_dim',0))
         self.encoder.array_only=config.get('array_only_ipc',False)
+        self.encoder.direct_arrays=config.get('direct_array_encoding',True)
     def reset(self,plan):
         self.control_toggles=set()
         from exploration_states import maybe_restore

@@ -88,14 +88,24 @@ class StateEncoder:
                     col=self.columns[field];values[col]=value if field in RAW_FIELDS else math.copysign(math.log1p(abs(value)),value);mask[col]=True
                 self._content_templates[namespace,name]=(values,mask,tuple('group:'+g for g in row['groups']))
 
-    def encode(self,obs):
+    def encode(self,obs,*,array_output=False):
+        direct=None
+        if array_output:
+            import numpy as np
+            from encoding_arrays import EncodingArrays
+            direct=EncodingArrays(len(FIELDS))
+            if not hasattr(self,'_array_templates'):
+                self._array_templates={k:(np.asarray(v,np.float32),np.asarray(m,np.bool_),a)
+                                       for k,(v,m,a) in self._content_templates.items()}
         c=obs['decision_context']  # old/incomplete observations fail explicitly
         from pure_items import Item
         overrides=symbol_rarity_overrides([Item.parse(i) for i in obs['items']],obs['persistent'])
         tokens=[]
         def emit(kind,identity='special:none',attrs=(),_base=None,**numbers):
-            values=[0.0]*len(FIELDS) if _base is None else _base[0].copy()
-            mask=[False]*len(FIELDS) if _base is None else _base[1].copy()
+            if direct is not None:values,mask=direct.row(_base)
+            else:
+                values=[0.0]*len(FIELDS) if _base is None else _base[0].copy()
+                mask=[False]*len(FIELDS) if _base is None else _base[1].copy()
             for name,value in numbers.items():
                 if value is None:
                     if _base is not None and name in self.columns:
@@ -104,12 +114,13 @@ class StateEncoder:
                 value=float(value)
                 if not math.isfinite(value):raise ValueError(f'Non-finite {name}')
                 col=self.columns[name];values[col]=value if name in RAW_FIELDS else math.copysign(math.log1p(abs(value)),value);mask[col]=True
+            if direct is not None:return direct.emit(self.kinds[kind],self.ids[identity],[self.ids[a] for a in attrs])
             tokens.append(dict(kind=self.kinds[kind],id=self.ids[identity],attributes=[self.ids[a] for a in attrs],values=values,value_mask=mask))
             return len(tokens)-1
         def content(kind,namespace,t,attrs=(),**numbers):
             row=CATALOG['symbols' if namespace=='symbol' else 'items'][t]
             rarity=overrides.get(t,row['rarity']) if namespace=='symbol' else row['rarity']
-            template=self._content_templates[namespace,t]
+            template=(self._array_templates if array_output else self._content_templates)[namespace,t]
             attrs=[*attrs,'rarity:'+(rarity or 'none'),*template[2]]
             return emit(kind,namespace+':'+t,attrs,_base=template,**numbers)
         rent=obs['rent'];required=max(0,(rent or 0)-obs['coins'])/max(1,obs['spins_left'])
@@ -212,8 +223,11 @@ class StateEncoder:
                 a,b=map(int,index.split(':'));target=board_refs[a];second=board_refs[b]
             costs=[float(c['token_costs']['reroll']) if kind=='reroll' else 0.0,float(c['token_costs']['removal']) if kind=='remove' else 0.0]
             actions.append(dict(kind=self.action_kinds[kind],target=target,distribution=distribution_refs.get('reroll',-1) if kind=='reroll' else second,values=costs))
-        return dict(schema_version=VERSION,schema_sha256=self.fingerprint,revision=obs['revision'],tokens=tokens,actions=actions,
+        result=dict(schema_version=VERSION,schema_sha256=self.fingerprint,revision=obs['revision'],
                     action_labels=list(obs['actions']),draft_distributions=distributions)
+        if direct is not None:result['_arrays']=direct.finish(actions)
+        else:result.update(tokens=tokens,actions=actions)
+        return result
 
     def batch(self,encoded):
         """Pad a batch to observed maxima. Never silently truncate entities."""

@@ -84,7 +84,9 @@ class Context:
         self.rules=ItemRules(self.items,RuntimeError,self.persistent,dict(fine_print=obs['boss']['fine_print']))
         self.count=self.rules.count;self.positions=positions;self.directions=directions or {};self.static_cache={};self.component_cache={}
     def static(self,s):
-        if s not in self.static_cache:
+        cached=self.static_cache.get(s)
+        if cached is not None:return cached
+        if cached is None:
             bonus=[0];multi=[1];self.rules.modify([s],bonus,multi)
             b,m=self.fp.modifiers(s.type,CATALOG['symbols'][s.type]['rarity'])
             b+=float(CATALOG['symbols'][s.type]['value'])+s.permanent_bonus+bonus[0]
@@ -94,11 +96,17 @@ class Context:
             if s.type=='rabbit' and not self.fp.no_effect(s.type):m*=3**self.count('lucky_carrot')*5**self.count('golden_carrot')*2.5**self.persistent.get('destroyed_items',[]).count('lucky_cat_essence')
             self.static_cache[s]=(b,m)
         return self.static_cache[s]
-    def components(self,symbols):
-        counts=Counter(s.type for s in symbols);result=[];shared=self.component_cache if self.positions is None else {}
+    def components(self,symbols,*,counts=None,reuse=None,changed_types=()):
+        counts=Counter(s.type for s in symbols) if counts is None else counts
+        result=[];shared=self.component_cache if self.positions is None else {}
         sources_by_type={};dark=self.count('dark_humor');fifth=self.count('fifth_ace')
+        if self.positions is not None:reuse=None
+        affected={t for t in counts if any(source in changed_types for source in dependencies(t,dark,fifth))} if reuse is not None else set()
         for j,s in enumerate(symbols):
             t=s.type
+            if reuse is not None and t not in affected:
+                previous=reuse.get(s)
+                if previous is not None:result.append(previous);continue
             # A potential row depends on type/counts, not the instance's earned growth.
             if t not in sources_by_type:
                 relevant=dependencies(t,dark,fifth)
@@ -150,9 +158,12 @@ class Context:
             result.append((b+add+growth+extra,m*mul,growth+extra,scopes,unknown,source_count))
         return result
 
-def candidate_features(obs):
-    symbols=[Symbol.parse(s) for s in obs['symbols']];context=Context(obs);before=context.components(symbols)
-    static_before=sum(payout(*context.static(x)) for x in symbols)
+def candidate_features(obs,*,incremental=True):
+    symbols=[Symbol.parse(s) for s in obs['symbols']];context=Context(obs)
+    counts=Counter(s.type for s in symbols);before=context.components(symbols,counts=counts)
+    reusable=dict(zip(symbols,before)) if incremental else None
+    static_values=[payout(*context.static(x)) for x in symbols]
+    static_before=sum(static_values)
     values=np.zeros((len(obs['actions']),len(FIELDS)),np.float64);masks=np.zeros_like(values,dtype=bool)
     cards={c['slot']:c for c in obs['cards']};cache={};zero=(0.,1.,0.,Counter(),0,0)
     def summarize(v,m,role,pairs):
@@ -170,18 +181,24 @@ def candidate_features(obs):
         if key in cache:
             old=cache[key];values[ai]=values[old];masks[ai]=masks[old];continue
         cache[key]=ai;v=values[ai];mask=masks[ai];after_symbols=list(symbols);after_context=context;item_covered=0
+        after_counts=counts.copy();changed=set()
         if removing:
             at=int(index)
-            if s.type=='oyster':after_symbols[at]=apply_bonuses(Symbol('pearl'),obs['persistent']['bonuses'])
+            after_counts[s.type]-=1;changed.add(s.type)
+            if s.type=='oyster':
+                after_symbols[at]=apply_bonuses(Symbol('pearl'),obs['persistent']['bonuses'])
+                after_counts['pearl']+=1;changed.add('pearl')
             else:after_symbols.pop(at)
-        elif symbol_action:after_symbols.append(s)
+        elif symbol_action:
+            after_symbols.append(s);after_counts[s.type]+=1;changed.add(s.type)
         else:
             t=cards[int(index)]['type'];items=list(context.items)
             found=next((i for i,x in enumerate(items) if x.type==t),None)
             if found is None:items.append(Item(t))
             else:items[found]=replace(items[found],count=items[found].count+1)
             after_context=Context(obs,items);item_covered=int(t in TYPED_ITEMS)
-        after=after_context.components(after_symbols)
+        after=after_context.components(after_symbols,counts=after_counts,
+                                       reuse=reusable if symbol_action else None,changed_types=changed)
         if removing:
             own=[(before[at],after[at] if s.type=='oyster' else zero)]
             others=[(b,after[j if s.type=='oyster' or j<at else j-1]) for j,b in enumerate(before) if j!=at]
@@ -194,7 +211,16 @@ def candidate_features(obs):
         pairs=own+others;scope=Counter()
         for x,y in pairs:
             for k in ('adjacent','row','ray','global','transient'):scope[k]+=max(x[3][k],y[3][k])
-        static_delta=sum(payout(*after_context.static(x)) for x in after_symbols)-static_before
+        if symbol_action:
+            # Keep the original summation order (including oyster -> pearl),
+            # but reuse unchanged payouts rather than rehash every Symbol.
+            after_static=list(static_values)
+            if removing:
+                if s.type=='oyster':after_static[at]=payout(*context.static(after_symbols[at]))
+                else:after_static.pop(at)
+            else:after_static.append(payout(*context.static(s)))
+            static_delta=sum(after_static)-static_before
+        else:static_delta=sum(payout(*after_context.static(x)) for x in after_symbols)-static_before
         data=dict(static_delta=static_delta,adjacency_links=scope['adjacent']+scope['row'],ray_links=scope['ray'],global_links=scope['global'],transient_links=scope['transient'],
                   unmodeled_links=sum(max(x[4],y[4]) for x,y in pairs)+int(not symbol_action and not item_covered),
                   over_capacity_targets=sum(max(x[3]['adjacent'],y[3]['adjacent'])>8 or len(after_symbols)>20 for x,y in pairs),static_item_covered=item_covered)

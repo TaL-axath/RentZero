@@ -1,0 +1,84 @@
+{
+  "baseline_commit": "ccb4f99",
+  "source_update": 674,
+  "floor": 20,
+  "num_envs": 64,
+  "workers": 12,
+  "rollout_steps": 128,
+  "microbenchmark": {
+    "states": 500,
+    "seconds": {
+      "encoding_before": [
+        0.7663017000013497,
+        0.744700199997169,
+        0.7561844000010751,
+        0.7424716999958036
+      ],
+      "encoding_after": [
+        0.6255585000035353,
+        0.6169705999927828,
+        0.6100925999926403,
+        0.6329402000119444
+      ],
+      "economics_before": [
+        0.5084370999975363,
+        0.4771571000019321,
+        0.4816724999982398,
+        0.5487987000087742
+      ],
+      "economics_after": [
+        0.43903389999468345,
+        0.3880434000020614,
+        0.3858745000034105,
+        0.4103201999969315
+      ]
+    },
+    "median_seconds": {
+      "encoding_before": 0.750442299999122,
+      "encoding_after": 0.621264549998159,
+      "economics_before": 0.49505479999788804,
+      "economics_after": 0.39918179999949643
+    }
+  },
+  "fixed_workload": {
+    "baseline": {
+      "samples": 16384,
+      "total_sps": 268.39982006207305,
+      "collection_sps": 301.6377617795785,
+      "mean_actor_seconds": 23.79775645002519,
+      "epochs": [
+        1,
+        1
+      ],
+      "early_stop": [
+        false,
+        false
+      ],
+      "toggle_choices": 0
+    },
+    "optimized": {
+      "samples": 16384,
+      "total_sps": 300.1029664193565,
+      "collection_sps": 340.37170314273055,
+      "mean_actor_seconds": 20.856106099941826,
+      "epochs": [
+        1,
+        1
+      ],
+      "early_stop": [
+        false,
+        false
+      ],
+      "toggle_choices": 0
+    }
+  },
+  "validation": {
+    "exact_encoding_economic_cases": 803,
+    "frozen_reference_policy_states": 500,
+    "model_inputs_and_all_outputs_exact": true,
+    "encoding_checks": 16,
+    "economic_checks": 7,
+    "training_checks": 9
+  },
+  "note": "Short benchmark. Fixed workload uses one PPO epoch and disables KL early stopping for timing only. Production retains four epochs and its original KL protection. Network structure and encoding schema are unchanged."
+}
