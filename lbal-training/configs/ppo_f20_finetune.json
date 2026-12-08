@@ -1,0 +1,17 @@
+{
+  "extends": "ppo_4060ti.json",
+  "name": "ppo_f20_finetune",
+  "seed": 20261209,
+  "updates": 5000,
+  "curriculum": [{"from_update": 1, "floors": [20], "weights": [1]}],
+  "eval_floors": [20],
+  "learning_rate": 0.00005,
+  "final_learning_rate": 0.00001,
+  "entropy_start": 0.008,
+  "entropy_end": 0.003,
+  "rent_weight": 0.0,
+  "boss_weight": 0.0,
+  "shaping_hold_updates": 0,
+  "shaping_zero_update": 1,
+  "checkpoint_every": 25
+}

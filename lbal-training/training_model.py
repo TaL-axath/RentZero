@@ -6,6 +6,7 @@ import numpy as np
 import torch
 from torch import nn
 from pure_encoding import StateEncoder,FIELDS
+from training_arrays import state_arrays
 
 
 def tensor_batch(encoder,states,device):
@@ -20,6 +21,14 @@ def tensor_batch(encoder,states,device):
         attrs=state['tokens'][0]['attributes']
         heads.append(1 if encoder.ids['phase:choose_item'] in attrs else 0 if encoder.ids['phase:choose_symbol'] in attrs else 2)
     result['policy_head']=torch.tensor(heads,device=device)
+    if 'relations' in states[0]:
+        from pure_relations import FEATURES,FINGERPRINT
+        if any(s.get('relation_sha256')!=FINGERPRINT for s in states):raise ValueError('Relation schema mismatch')
+        d=len(FEATURES);extra=np.zeros((len(states),raw['action_mask'].shape[1],2*d),np.float32)
+        for i,state in enumerate(states):
+            a=len(state['actions']);extra[i,:a,:d]=state['relations'];extra[i,:a,d:]=state['relation_mask']
+        result['relations']=torch.as_tensor(extra,device=device)
+    elif any('relations' in s for s in states):raise ValueError('Mixed relation feature batches')
     return result
 
 
@@ -29,7 +38,8 @@ def numpy_batch(encoder,states):
     if any(s['schema_sha256']!=encoder.fingerprint for s in states):raise ValueError('Mixed encoder schemas')
     n=len(states);nt=max(len(s['tokens']) for s in states)
     na=max(1,max(len(s['actions']) for s in states))
-    nk=max(1,max(len(t['attributes']) for s in states for t in s['tokens']))
+    prepared=[s['_arrays'] if '_arrays' in s else state_arrays(s) for s in states]
+    nk=max(arr['token_attributes'].shape[1] for arr in prepared)
     raw={}
     for key in ('token_ids','token_kinds'):raw[key]=np.zeros((n,nt),np.int64)
     raw['token_attributes']=np.zeros((n,nt,nk),np.int64)
@@ -44,16 +54,10 @@ def numpy_batch(encoder,states):
     for i,state in enumerate(states):
         tokens=state['tokens'];actions=state['actions'];t=len(tokens);a=len(actions)
         raw['token_mask'][i,:t]=True;raw['action_mask'][i,:a]=True
-        raw['token_ids'][i,:t]=[v['id'] for v in tokens]
-        raw['token_kinds'][i,:t]=[v['kind'] for v in tokens]
-        raw['token_values'][i,:t]=[v['values'] for v in tokens]
-        raw['value_mask'][i,:t]=[v['value_mask'] for v in tokens]
-        for j,token in enumerate(tokens):
-            k=len(token['attributes'])
-            raw['token_attributes'][i,j,:k]=token['attributes'];raw['attribute_mask'][i,j,:k]=True
-        for key,field in (('action_kinds','kind'),('action_targets','target'),('action_distributions','distribution')):
-            raw[key][i,:a]=[v[field] for v in actions]
-        if a:raw['action_values'][i,:a]=[v['values'] for v in actions]
+        arrays=prepared[i];k=arrays['token_attributes'].shape[1]
+        for key in ('token_ids','token_kinds','token_values','value_mask'):raw[key][i,:t]=arrays[key]
+        for key in ('token_attributes','attribute_mask'):raw[key][i,:t,:k]=arrays[key]
+        for key in ('action_kinds','action_targets','action_distributions','action_values'):raw[key][i,:a]=arrays[key]
     return raw
 
 
@@ -75,6 +79,12 @@ class PolicyValueNet(nn.Module):
         self.policy=nn.ModuleList([mlp(4*d,2*d,1) for _ in range(3)])
         self.values=nn.ModuleList([mlp(d,2*d,1) for _ in range(3)])
         self.rent_aux=mlp(d,2*d,1);self.income_aux=mlp(d,2*d,3)
+        self.relation_projection=None
+        if config.get('relation_dim',0):
+            from pure_relations import FEATURES,FINGERPRINT
+            if config['relation_dim']!=len(FEATURES) or config.get('relation_sha256')!=FINGERPRINT:raise ValueError('Relation model schema mismatch')
+            self.relation_projection=nn.Linear(2*len(FEATURES),d)
+            nn.init.zeros_(self.relation_projection.weight);nn.init.zeros_(self.relation_projection.bias)
         for head in self.policy:
             nn.init.orthogonal_(head[-1].weight,gain=.01);nn.init.zeros_(head[-1].bias)
         for head in self.values:nn.init.zeros_(head[-1].weight);nn.init.zeros_(head[-1].bias)
@@ -91,6 +101,7 @@ class PolicyValueNet(nn.Module):
             index=b[key];r=x.gather(1,index.clamp_min(0).unsqueeze(-1).expand(-1,-1,d))
             return r*(index>=0).unsqueeze(-1)
         action=self.action(b['action_kinds'])+self.cost(b['action_values'])
+        if self.relation_projection is not None:action=action+self.relation_projection(b['relations'])
         z=torch.cat((g[:,None].expand(-1,a,-1),referenced('action_targets'),action,referenced('action_distributions')),-1)
         scores=torch.stack([head(z).squeeze(-1) for head in self.policy],-1)
         logits=scores.gather(-1,b['policy_head'][:,None,None].expand(-1,a,1)).squeeze(-1)

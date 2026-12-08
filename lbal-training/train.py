@@ -9,6 +9,7 @@ from pathlib import Path
 import random
 import time
 import traceback
+import warnings
 import numpy as np
 import torch
 from torch.nn import functional as F
@@ -34,6 +35,13 @@ def atomic_json(path,data):
 
 
 def timestamp():return datetime.now(timezone.utc).isoformat()
+
+
+def write_heartbeat(path,status):
+    """Telemetry contention must not discard an otherwise healthy training run."""
+    try:atomic_json(path,status)
+    except PermissionError as error:
+        warnings.warn(f'Status refresh deferred after file contention: {error}',RuntimeWarning)
 
 
 def wilson(wins,n):
@@ -171,7 +179,7 @@ def train(config,run_dir,resume=None):
             if row.get('type')=='episode':window.append(row)
     status=dict(state='starting',purpose=config['purpose'],name=run_dir.name,pid=os.getpid(),started_at=timestamp(),updated_at=timestamp(),parameters=parameter_count,hardware=hardware,schema_sha256=encoder.fingerprint,update=last_update,steps=steps)
     def heartbeat(**changes):
-        status.update(changes,updated_at=timestamp(),elapsed_seconds=elapsed_prior+time.perf_counter()-started);atomic_json(run_dir/'status.json',status)
+        status.update(changes,updated_at=timestamp(),elapsed_seconds=elapsed_prior+time.perf_counter()-started);write_heartbeat(run_dir/'status.json',status)
     def log(row):
         row=dict(row,time=timestamp(),purpose=config['purpose'])
         with (run_dir/'metrics.jsonl').open('a',encoding='utf8') as file:file.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n')
@@ -254,7 +262,7 @@ def train(config,run_dir,resume=None):
             record=dict(type='train',update=update,steps=steps,elapsed_seconds=elapsed_prior+time.perf_counter()-started,learning_rate=lr,entropy_coefficient=entropy_coefficient,rent_weight=float(weights[1]),boss_weight=float(weights[2]),floors=plan['floors'],samples=len(states),new_episodes=new_episodes,policy_steps_per_second=len(states)/collection_seconds,spins_per_second=spins/collection_seconds,collection_seconds=collection_seconds,update_seconds=time.perf_counter()-cycle,epochs_completed=epochs_completed,kl_early_stop=early,value_explained_variance=ev,rent_label_fraction=float(rent_mask.mean()),income_label_fraction=float(income_mask.mean()),gpu_peak_mb=torch.cuda.max_memory_allocated(device)/2**20 if device.type=='cuda' else 0.,**averaged,**episode_stats(list(window)))
             # Wall times: inference includes pending CUDA work and CPU readback;
             # these are pipeline diagnostics, not CUDA kernel profiler timings.
-            record.update(packing_seconds=packing_seconds,inference_seconds=inference_seconds,actor_seconds=actor_seconds,packing_implementation='numpy_direct_v1',packed_ipc=config.get('packed_ipc',True))
+            record.update(relation_sha256=config['model'].get('relation_sha256'),relation_dim=config['model'].get('relation_dim',0),packing_seconds=packing_seconds,inference_seconds=inference_seconds,actor_seconds=actor_seconds,packing_implementation='cached_state_arrays_v2',packed_ipc=config.get('packed_ipc',True))
             log(record);print(json.dumps(record,ensure_ascii=False),flush=True)
             if update%config['eval_every']==0 or update==config['updates']:
                 heartbeat(state='evaluating')
@@ -263,6 +271,8 @@ def train(config,run_dir,resume=None):
                 target=next((r for r in evaluations if r['floor']==20),evaluations[-1]);score=target['win_rate']
                 if score>best_score:best_score=score;checkpoint('best.pt',update)
             if update%config['checkpoint_every']==0 or update==config['updates']:checkpoint('latest.pt',update)
+            if (run_dir/'STOP_AFTER_UPDATE').exists():
+                checkpoint('latest.pt',update);heartbeat(state='stopped',update=update,steps=steps);return
             heartbeat(state='between_updates',update=update,steps=steps,best_eval_win_rate=best_score)
         heartbeat(state='completed',update=last_update,steps=steps)
     except KeyboardInterrupt:

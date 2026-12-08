@@ -8,12 +8,17 @@ import traceback
 import numpy as np
 from pure_env import PureDecisionEnv
 from pure_encoding import StateEncoder
+from training_arrays import state_arrays
 
 
 def compact(encoder,obs):
     state=encoder.encode(obs);state.pop('draft_distributions')
-    values=np.asarray([t['values'] for t in state['tokens']],dtype=np.float32)
-    masks=np.asarray([t['value_mask'] for t in state['tokens']],dtype=np.bool_)
+    if getattr(encoder,'relation_features',False):
+        from candidate_relations import candidate_features, FINGERPRINT
+        state['relations'],state['relation_mask']=candidate_features(obs)
+        state['relation_sha256']=FINGERPRINT
+    arrays=state_arrays(state);state['_arrays']=arrays
+    values=arrays['token_values'];masks=arrays['value_mask']
     for i,token in enumerate(state['tokens']):
         token['values']=values[i]
         token['value_mask']=masks[i]
@@ -23,6 +28,7 @@ def compact(encoder,obs):
 class Actor:
     def __init__(self,seed,config):
         self.rng=random.Random(seed);self.env=PureDecisionEnv();self.encoder=StateEncoder();self.config=config
+        self.encoder.relation_features=bool(config.get('model',{}).get('relation_dim',0))
     def reset(self,plan):
         floor=self.rng.choices(plan['floors'],plan['weights'])[0]
         self.game_seed=self.config.get('environment_seed_offset',0)+self.rng.randrange(500_000_000)
@@ -68,8 +74,9 @@ def pack_rows(rows):
     packed=[]
     for row in rows:
         state=row['state'];tokens=state['tokens']
-        values=np.asarray([t['values'] for t in tokens],dtype=np.float32)
-        masks=np.asarray([t['value_mask'] for t in tokens],dtype=np.bool_)
+        arrays=state.get('_arrays')
+        values=arrays['token_values'] if arrays is not None else np.asarray([t['values'] for t in tokens],dtype=np.float32)
+        masks=arrays['value_mask'] if arrays is not None else np.asarray([t['value_mask'] for t in tokens],dtype=np.bool_)
         metadata=[{k:v for k,v in t.items() if k not in ('values','value_mask')} for t in tokens]
         packed.append(dict(row,state=dict(state,tokens=metadata),_numeric=(values,masks)))
     return packed
