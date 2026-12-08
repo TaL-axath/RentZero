@@ -1,7 +1,7 @@
 """Scene-free LBAL rules kernel for the agreed training scope (v1.2.24).
 
 Settlement takes an explicit 5x4 board; PureDecisionEnv supplies full-run decisions.
-Unsupported content fails closed and scope exclusions are exposed in action masks.
+Unsupported content fails closed; player controls live in PureDecisionEnv.
 Only Python's standard library is used. No Godot/assets/network are loaded.
 """
 from collections import Counter
@@ -219,7 +219,7 @@ class PureRun:
             self.resources['removals' if removed.type=='jellyfish' else 'rerolls']+=CATALOG['symbols'][removed.type]['values'][0]
         return removed
 
-    def spin(self, *, indices=None, trace=False):
+    def prepare_spin(self, *, indices=None):
         if self.phase != 'spin' or self.coins < 1:
             raise ValueError('Cannot spin in current state')
         from pure_pre_spin import pre_spin
@@ -229,14 +229,30 @@ class PureRun:
         if period and self.rent_paid<12 and self.spins>0 and self.spins%period==0:
             self.inventory.append(self.new_symbol('dud'))
             pre_credits['brown_pepper']=pre_credits.get('brown_pepper',0)+sum(i.count for i in self.items if i.type=='brown_pepper' and not i.disabled)
-        mapping = tuple(indices) if indices is not None else draw_board(self.inventory, self.rng)
+        from pure_shuffle import draw_inventory
+        if indices is None:mapping,reels=draw_inventory(len(self.inventory),self.rng,with_reels=True)
+        else:mapping=tuple(indices);reels=None
         selected = [i for i in mapping if i is not None]
         if len(mapping) != 20 or len(selected) != len(set(selected)) or any(
                 type(i) is not int or not 0 <= i < len(self.inventory) for i in selected):
             raise ValueError('Invalid inventory index layout')
         if len(selected) != min(20, len(self.inventory)):
             raise ValueError('Layout must display min(20, inventory size) symbols')
-        result = settle([self.inventory[i] if i is not None else 'empty' for i in mapping], items=self.items, trace=trace,rng=self.rng,rent_paid=self.rent_paid,history=self.history,spins_left=self.spins_left,persistent=self.persistent,pre_credits=pre_credits,context=dict(resources=self.resources,inventory=self.inventory,coins=self.coins-1,rent=self.rent,spins=self.spins,fine_print=self.boss.fine_print,boss_hp=self.boss.hp if self.boss.active else None))
+        self.pending_spin=dict(mapping=mapping,reels=reels,pre_credits=pre_credits)
+        self.coins-=1
+        self.phase='board_modify'
+        return mapping
+
+    def spin(self, *, indices=None, trace=False):
+        self.prepare_spin(indices=indices)
+        return self.complete_spin(trace=trace)
+
+    def complete_spin(self, *, trace=False, board_multipliers=()):
+        if self.phase!='board_modify' or not getattr(self,'pending_spin',None):raise ValueError('No drawn spin')
+        mapping=self.pending_spin['mapping'];pre_credits=self.pending_spin['pre_credits']
+        selected=[i for i in mapping if i is not None]
+        self.pending_spin=None
+        result = settle([self.inventory[i] if i is not None else 'empty' for i in mapping], items=self.items, trace=trace,rng=self.rng,rent_paid=self.rent_paid,history=self.history,spins_left=self.spins_left,persistent=self.persistent,pre_credits=pre_credits,context=dict(board_multipliers=board_multipliers,resources=self.resources,inventory=self.inventory,coins=self.coins,rent=self.rent,spins=self.spins,fine_print=self.boss.fine_print,boss_hp=self.boss.hp if self.boss.active else None))
         self.history=result.history
         self.persistent=result.persistent
         from pure_persistent import apply_bonuses
@@ -251,7 +267,7 @@ class PureRun:
         self.items = list(result.items)
         for key,value in result.resources.items():
             self.resources[key] += value
-        self.coins += result.income - 1
+        self.coins += result.income
         self.spins += 1+int(result.extra_spins>0)
         self.spins_left += result.extra_spins - 1
         if self.spins_left == 0:
@@ -263,10 +279,12 @@ class PureRun:
         self.boss.damage(result.income,self)
         return result
 
-    def pay_rent(self):
+    def pay_rent(self, *, waived=False):
         if self.phase != 'rent_due':
             raise ValueError('Rent is not due/payable')
-        self.coins -= self.rent
+        if not waived:
+            if self.coins<self.rent:raise ValueError("Insufficient rent")
+            self.coins -= self.rent
         self.rent_paid += 1
         if self.rent_paid == len(RENTS_FLOOR1):
             if self.bossfight:

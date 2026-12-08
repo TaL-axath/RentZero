@@ -40,6 +40,7 @@ class Actor:
         self.encoder.economic_features=bool(config.get('model',{}).get('economic_dim',0))
         self.encoder.array_only=config.get('array_only_ipc',False)
     def reset(self,plan):
+        self.control_toggles=set()
         from exploration_states import maybe_restore
         if maybe_restore(self,plan):return dict(state=compact(self.encoder,self.obs),summary=self.summary())
         self.episode_origin='normal';self.curriculum_bucket=None;self.future_seed=None
@@ -60,11 +61,20 @@ class Actor:
         self.action_count+=1
         if self.action_count>self.config['max_episode_actions']:raise RuntimeError('Episode action cap exceeded; refusing to relabel truncation as failure')
         self.rerolls+=action=='reroll';self.removals+=action.startswith('remove:')
-        before=self.obs;self.obs,*_=self.env.step(action,revision=before['revision'])
+        before=self.obs
+        if action.startswith('toggle:'):self.control_toggles.add(before['items'][int(action.split(':')[1])]['type'])
+        else:self.control_toggles.clear()
+        self.obs,*_=self.env.step(action,revision=before['revision'])
+        # Canonicalize only the sampler: each item can change state once before
+        # the next non-toggle decision. All final enabled/disabled subsets are
+        # still reachable; reversing an idle toggle adds no game outcome.
+        # PureDecisionEnv retains the unrestricted native toggle semantics.
+        if self.config.get('canonical_item_toggles',True):
+            self.obs['actions']=[a for a in self.obs['actions'] if not a.startswith('toggle:') or self.obs['items'][int(a.split(':')[1])]['type'] not in self.control_toggles]
         self.boss_seen|=before['boss']['active'] or self.obs['boss']['active']
         rewards=np.array([float(self.obs['won']),max(0,min(12,self.obs['rent_paid'])-min(12,before['rent_paid']))/12,
             max(0,before['boss']['hp']-self.obs['boss']['hp'])/before['boss']['max_hp'] if before['boss']['active'] else 0],dtype=np.float32)
-        income=self.obs['coins']-before['coins'] if action=='spin' else None
+        income=self.env.last_spin_net if self.obs['spins']>before['spins'] else None
         return rewards,income,self.obs['rent_paid']>before['rent_paid']
     def step(self,action,plan):
         rewards=np.zeros(3,dtype=np.float32);first_income=None;rent_event=None

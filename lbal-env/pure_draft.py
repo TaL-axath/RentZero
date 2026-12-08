@@ -9,11 +9,8 @@ from pure_items import CATALOG, DATA
 RARITIES=('common','uncommon','rare','very_rare')
 SYMBOL_CHANCES=((0,0,0),(.1,0,0),(.2,.01,0),(.25,.01,0),(.29,.015,.005),(.3,.015,.005),(.3,.015,.005))
 ITEM_CHANCES=((0,0,0),(0,0,0),(.1,0,0),(.2,.025,0),(.25,.025,0),(.3,.0375,.0125),(.375,.05,.015))
-EXCLUDED_ITEMS={'credit_card','credit_card_essence','copycat','copycat_essence',
-                'oil_can','oil_can_essence','swapping_device','swapping_device_essence',
-                'symbol_bomb_small','symbol_bomb_big','symbol_bomb_very_big','symbol_bomb_quantum',
-                'booster_pack','piggy_bank','swear_jar','barrel_o_dwarves','lunchbox','treasure_map',
-                'comfy_pillow','comfy_pillow_essence','adoption_papers','goldilocks','blue_suits','red_suits','coffee','devils_deal'}
+EXCLUDED_ITEMS=set()
+
 
 
 class ForcedQueue:
@@ -49,7 +46,7 @@ def draw_offer(rng, *, kind='symbols', rent_paid=0, multiplier=1.0, forced=None,
     if kind not in ('symbols','items'):raise ValueError('Unknown offer kind')
     if type(rent_paid) is not int or rent_paid<0:raise ValueError('Rent count must be nonnegative')
     if multiplier<0:raise ValueError('Negative rarity multiplier')
-    if type(count) is not int or not 0<=count<=3:raise ValueError('Only 0..3 candidates supported')
+    if type(count) is not int or count<0:raise ValueError('Candidate count must be nonnegative')
     data=CATALOG['symbols'] if kind=='symbols' else DATA
     pools={r:[] for r in (*RARITIES,'essence')}
     overrides=rarity_overrides or {}
@@ -59,11 +56,12 @@ def draw_offer(rng, *, kind='symbols', rent_paid=0, multiplier=1.0, forced=None,
     if not unlocked:excluded.update(['essence_capsule'] if kind=='symbols' else ['dishwasher','popsicle'])
     for t,row in data.items():
         rarity=overrides.get(t,row['rarity'])
-        if rarity in pools and t not in excluded:pools[rarity].append(t)
+        if rarity in pools and t not in excluded and (not (forced or {}).get('forced_group') or (forced['forced_group']=='passed' and t in forced.get('passed',())) or forced['forced_group'] in row['groups']):pools[rarity].append(t)
     chances=(SYMBOL_CHANCES if kind=='symbols' else ITEM_CHANCES)[min(rent_paid,6)]
     uncommon,rare,very_rare=[p*multiplier for p in chances]
     constraint=deepcopy(forced or {})
     fixed=list(constraint.get('forced_rarity',[]))
+    if constraint.get('all_symbols_same') and fixed:fixed=[fixed[0]]*count
     if any(r not in (*RARITIES,'essence') for r in fixed):raise ValueError('Invalid forced rarity')
     if not preserve_forced_order:rng.shuffle(fixed)
     if rolls is not None and (len(rolls)!=count or any(not 0<=x<1 for x in rolls)):raise ValueError('Invalid rarity rolls')

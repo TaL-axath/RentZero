@@ -4,38 +4,13 @@
 
 规则依据本机 v1.2.24。151 种有效符号状态包括全部 145 种可抽取符号，以及 empty、dud 和套娃后续形态。目录的其他条目是骰子点数等显示状态或非对局条目，不作为额外可选符号计算。
 
-226 项物品／精华目录中，26 项按已约定训练范围禁止选择，剩余 200 项均有处理逻辑。内部有 203 项处理器：多出的 3 项用于已生成／禁用物品及底层测试，不意味着选择界面开放。幸运值、稀有度修改、所有胶囊、箭头与箭袋、精华永久效果、Popsicle 额外次数均保留。
+226 项物品／精华均接入规则，取消旧的 26 项选择排除。全部 145 种可抽符号原本已有处理；本次补充的是物品交互与决策阶段，而非增加虚构符号。
 
-屏蔽物品仍可能出现在候选中，`selectable=False`，不会补抽好牌替代。策略只能使用 `actions` 中的合法动作。生成效果可以保留范围外物品的已实现被动状态；未实现的主动物品以禁用状态保留库存，均不提供主动使用能力。完整排除列表：
+新增主动消耗、物品启停、信用卡扩展候选、Copycat、舒适枕头与交租救场，以及油壶／交换装置的抽盘后决策。精华次数经过现有 Popsicle 生命周期处理。
 
-- `adoption_papers`
-- `barrel_o_dwarves`
-- `blue_suits`
-- `booster_pack`
-- `coffee`
-- `comfy_pillow`
-- `comfy_pillow_essence`
-- `copycat`
-- `copycat_essence`
-- `credit_card`
-- `credit_card_essence`
-- `devils_deal`
-- `goldilocks`
-- `lunchbox`
-- `oil_can`
-- `oil_can_essence`
-- `piggy_bank`
-- `red_suits`
-- `swapping_device`
-- `swapping_device_essence`
-- `swear_jar`
-- `symbol_bomb_big`
-- `symbol_bomb_quantum`
-- `symbol_bomb_small`
-- `symbol_bomb_very_big`
-- `treasure_map`
+物品启停遵守条款 31；popsicle、popsicle_essence、frozen_pizza_essence 不可关闭。关闭保留计数器，不重抽已显示候选。主动物品按其使用阶段和成熟计数提供动作。支付失败前先保留存钱罐、脏话罐、咖啡、魔鬼交易的救场机会。
 
-量子炸弹普通版本身需要主动使用，因此屏蔽。历史未选符号集合 taken/passed 已维护；量子炸弹精华仍在范围内。没有把所有改变抽牌的物品一并屏蔽。主动关闭／开启物品的功能也不开放。
+规则来源：本机 v1.2.24 的 Item、Items、Pop-up、Reels、Slot Icon 行为。源码与资源不随仓库发布。新规则已经做纯环境专项检查，尚未对全部新交互完成原生引擎差分验证；“有实现”不等于所有组合均已验证。
 
 ## 完整对局接口
 
@@ -58,10 +33,16 @@ obs, reward, terminated, truncated, info = env.step('spin', revision=obs['revisi
 | `reroll` | 按当前房东条款扣券并重抽符号候选 |
 | `remove:i` | 移除库存索引 i 的符号，执行移除回调及扣券 |
 | `pay_rent` | 交租，推进租期及后续选牌／精华／物品事件 |
+| `toggle:i` | 开启／关闭库存物品 i，受物品类型和条款约束 |
+| `use:i` | 使用／销毁库存物品 i；成熟条件和使用阶段决定是否合法 |
+| `respin:c` | 油壶阶段重转第 c 列（0–4） |
+| `swap:a:b` | 交换装置阶段交换盘面格 a、b（0–19，行优先） |
+| `board_skip` | 放弃当前物品的盘面操作机会 |
+| `give_up` | 交租不足、仍处于救场菜单时确认失败 |
 
-动作索引仅在当前观测有效。提供过期 revision 或非法动作会抛出 ValueError。强制选择时没有 skip。物品主动使用、启停及显示确认按钮不属于策略动作。房东条款确认自动处理，但保留原游戏的延迟生效顺序。
+动作索引仅在当前观测有效。提供过期 revision 或非法动作会抛出 ValueError。强制选择时没有 skip。主动使用及启停均为策略动作；纯显示确认按钮仍自动处理。房东条款确认自动处理，但保留原游戏的延迟生效顺序。
 
-观测包含：phase、revision、terminal/won、floor、coins、spins、rent、rent_paid、spins_left；resources；符号实例、物品实例；当前 cards/actions；销毁／移除历史、永久效果和房东状态。候选有 type、slot、selectable、blocked_reason。库存实例包含永久加值、倍率、计数器等。观测不暴露未来抽样结果或 RNG 状态。
+观测包含：phase、revision、terminal/won、floor、coins、spins、rent、rent_paid、spins_left；resources；符号实例、物品实例；当前 cards/actions；销毁／移除历史、永久效果和房东状态。候选有 type、slot、selectable、blocked_reason。库存实例包含永久加值、倍率、计数器等。观测不暴露未来抽样结果或 RNG 状态。只有 board_modify 阶段公开已抽出的 20 格及库存引用，隐藏转轴槽位仍留在环境内部。进入该阶段已扣转动费；完成所有操作后仅结算一次。没有相关物品时仍走同步 spin 路径。
 
 普通模式交完 12 次租金获胜。房东战模式进入战斗后保留后续租期与条款，房东 HP 清零获胜。付不起租金、金币耗尽进入 game_over；断头台精华达到其特殊终止条件进入 executed。终局没有合法动作。
 
@@ -94,3 +75,11 @@ assert result.income == 21
 固定随机结果的对照不会证明 Python 与 Godot 随机数流一致，也不能穷举所有库存组合。覆盖清单区分实现与已测试子集；不能把某个物品出现在 fixture 中等同于其所有交互均已验证。完整审计报告保留在原开发工作区，不是本仓库可重跑的验证结果。
 
 已提供版本化的对象／动作编码和可变长批处理，见 `ENCODING.md`。神经网络、PPO 与实时看板见 ../lbal-training；尚未实现搜索树接口。
+
+## 新规则验证和迁移
+
+运行 `python lbal-env/check_controls.py` 检查开放选择、启停、主动使用、交租救场、扩展候选、Copycat 和盘面控制；原有三组纯环境检查也须通过。训练侧运行 check_training.py、check_relations.py、check_economics.py。
+
+编码升级至 v2，旧权重必须用 `lbal-training/migrate_controls.py SOURCE TARGET` 显式迁移到新文件。保留旧 embedding 行、其他参数和 Adam 状态；新增行的优化器矩归零。迁移后重置旧 best_score，并禁用旧状态池。旧池的环境指纹不再匹配，需用新环境重建，不可跳过校验。
+
+训练采样器默认 `canonical_item_toggles=true`：在相邻两个非开关动作之间，每项物品最多开关一次，去掉无收益的往返开关；规则环境自身仍允许反向开关。可配置为 false，但旧策略可能产生无穷空转。选择率统计不把开关当成新的选牌机会。

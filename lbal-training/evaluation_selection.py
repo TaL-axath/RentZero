@@ -11,10 +11,11 @@ class SymbolSelection:
 
     def observe(self,obs,action):
         if obs['decision_context']['offer_kind']!='symbols':return
+        if action not in ('skip','reroll') and not action.startswith('pick:'):return
         cards=[c for c in obs['cards'] if c['selectable']]
         offered=Counter(c['type'] for c in cards)
         chosen=next((c['type'] for c in cards if action==f"pick:{c['slot']}"),None)
-        forced=len(obs['actions'])==1
+        forced=sum(a in ('skip','reroll') or a.startswith('pick:') for a in obs['actions'])==1
         self.actions['decisions']+=1
         self.actions['forced_decisions']+=forced
         self.actions['picked' if chosen else action]+=1

@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'lbal-env'))
 import numpy as np
 import torch
 from torch import nn
+import math
 from pure_encoding import StateEncoder,FIELDS
 from training_arrays import state_arrays,token_count,action_count
 
@@ -72,6 +73,20 @@ def numpy_batch(encoder,states):
 def mlp(input_dim,hidden,output):return nn.Sequential(nn.Linear(input_dim,hidden),nn.GELU(),nn.Linear(hidden,output))
 
 
+def toggle_policy_logits(logits,gate,toggles,legal):
+    """A learned Bernoulli gate controls total toggle mass, independent of count.
+
+    Conditional preferences within each branch remain unchanged. States with
+    only one available branch keep the original policy, including forced actions.
+    """
+    toggles=toggles & legal;ordinary=legal & ~toggles
+    both=toggles.any(-1,keepdim=True) & ordinary.any(-1,keepdim=True)
+    base=logits.masked_fill(~ordinary,-1e9).log_softmax(-1)
+    control=logits.masked_fill(~toggles,-1e9).log_softmax(-1)
+    gated=torch.where(toggles,control+nn.functional.logsigmoid(gate),base+nn.functional.logsigmoid(-gate))
+    return torch.where(both,gated,logits).masked_fill(~legal,-1e9)
+
+
 class PolicyValueNet(nn.Module):
     def __init__(self,encoder,config):
         super().__init__();d=config['width']
@@ -102,6 +117,15 @@ class PolicyValueNet(nn.Module):
         for head in self.policy:
             nn.init.orthogonal_(head[-1].weight,gain=.01);nn.init.zeros_(head[-1].bias)
         for head in self.values:nn.init.zeros_(head[-1].weight);nn.init.zeros_(head[-1].bias)
+        # Append the module so existing optimizer parameter IDs keep their order.
+        self.toggle_kind=encoder.action_kinds.get('toggle',-1)
+        self.toggle_gate=None
+        if 'toggle_gate_prior' in config:
+            prior=float(config['toggle_gate_prior'])
+            if not 0<prior<1:raise ValueError('toggle_gate_prior must be between zero and one')
+            self.toggle_gate=nn.Linear(d,1)
+            nn.init.zeros_(self.toggle_gate.weight)
+            nn.init.constant_(self.toggle_gate.bias,math.log(prior/(1-prior)))
 
     def forward(self,batch):
         b=batch;attrs=self.content(b['token_attributes'])*b['attribute_mask'].unsqueeze(-1)
@@ -121,4 +145,6 @@ class PolicyValueNet(nn.Module):
         scores=torch.stack([head(z).squeeze(-1) for head in self.policy],-1)
         logits=scores.gather(-1,b['policy_head'][:,None,None].expand(-1,a,1)).squeeze(-1)
         logits=logits.masked_fill(~b['action_mask'],-1e9)
+        if self.toggle_gate is not None:
+            logits=toggle_policy_logits(logits,self.toggle_gate(g),b['action_kinds']==self.toggle_kind,b['action_mask'])
         return dict(logits=logits,values=torch.cat([head(g) for head in self.values],-1),rent=self.rent_aux(g).squeeze(-1),income=self.income_aux(g))

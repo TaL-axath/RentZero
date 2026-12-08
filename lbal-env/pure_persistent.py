@@ -12,6 +12,7 @@ def apply_bonuses(symbol,bonuses):
 
 
 PERMANENT_ESSENCES={
+    'copycat_essence':('type',('cat',),'multiplier'),
     'cleaning_rag_essence':('groups',('gem',),'multiplier'),
     'fruit_basket_essence':('groups',('fruit',),'multiplier'),
     'goldilocks_essence':('type',('bear',),'bonus'),

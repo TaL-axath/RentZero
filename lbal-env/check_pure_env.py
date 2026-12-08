@@ -41,7 +41,7 @@ def main():
     env.offer=dict(kind='symbols',cards=['coin','invalid_symbol','cat'],constraint={})
     obs=env.observe();assert obs['cards'][1]['blocked_reason']=='rule_not_implemented' and 'pick:1' not in obs['actions']
     env.offer=dict(kind='items',cards=['piggy_bank','quiver','credit_card'],constraint={})
-    assert env.observe()['actions']==['pick:1','skip']
+    assert env.observe()['actions']==['pick:0','pick:1','pick:2','skip']
     env.step('pick:1');assert env.run.items[0].type=='quiver'
     checks.append('full candidates with explicit coverage and scope masks')
     env.reset(4,unlocked=True);env.run.coins=100000

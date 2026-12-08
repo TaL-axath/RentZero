@@ -139,6 +139,7 @@ class Context:
                         if t in ('amethyst','pear') and effect_key not in ('dog','ingredient','crab'):growth+=n
                     if not es and not self.fp.no_effect(source) and t in BUFF.get(source,()):unknown+=n
                 if t not in STATIC_TYPES|MODELED_SELF|RULE_SOURCES:unknown+=1
+                if t=='cat' and (self.count('copycat') or 'copycat_essence' in self.persistent.get('destroyed_types',[])):unknown+=1
                 if t in ('dog','ninja','mouse') and (self.count('quigley_the_wolf') or self.count('ninja_and_mouse') or self.count('ninja_and_mouse_essence')):unknown+=1
                 shared[key]=(add,mul,growth,scopes,unknown,sum(active_sources.values()))
             add,mul,growth,scopes,unknown,source_count=shared[key];b,m=self.static(s)

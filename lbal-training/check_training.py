@@ -67,6 +67,17 @@ def main():
     for actor in (train_actor,eval_actor,fresh_actor):actor.reset(config['curriculum'][0])
     assert train_actor.game_seed<500_000_000<=eval_actor.game_seed<1_500_000_000<=fresh_actor.game_seed
     checks.append('Actual environment seeds occupy disjoint training, development and fresh-test namespaces')
+    from pure_items import Item
+    control=Actor(9,config);control.reset(config['curriculum'][0])
+    control.env.run.items=[Item('pool_ball')];control.obs=control.env.observe()
+    control._step('toggle:0')
+    assert 'toggle:0' not in control.obs['actions'] and 'toggle:0' in control.env.observe()['actions']
+    from evaluation_selection import SymbolSelection
+    audit=SymbolSelection();obs=dict(control.obs)
+    obs.update(cards=[dict(type='coin',slot=0,selectable=True)],actions=['pick:0','toggle:0'],decision_context=dict(offer_kind='symbols'))
+    audit.observe(obs,'toggle:0');assert not audit.actions
+    audit.observe(obs,'pick:0');assert audit.actions['decisions']==1 and audit.actions['forced_decisions']==1
+    checks.append('Sampler removes idle toggle reversals; selection audit excludes controls and retains forced picks')
     report=dict(passed=len(checks),failed=0,checks=checks,parameters=sum(p.numel() for p in model.parameters()))
     Path(__file__).with_name('training-validation.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 

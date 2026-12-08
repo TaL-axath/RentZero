@@ -14,13 +14,13 @@ from pure_fine_print import DATA as CONTRACTS
 from pure_draft import RARITIES,SYMBOL_CHANCES,ITEM_CHANCES,symbol_rarity_overrides
 from pure_probabilities import draft_features
 
-VERSION=1
+VERSION=2
 KINDS=('global','symbol','item','candidate','symbol_memory','item_memory','bonus',
        'contract_active','contract_queued','contract_available','stolen_symbol','stolen_item',
        'current_offer','forced_group','forced_slot','pending_choice','pending_slot','fixed_candidate',
-       'draw_distribution','draw_slot','pool_summary')
-ACTIONS=('spin','pay_rent','pick','skip','reroll','remove')
-PHASES=('spin','choose_symbol','choose_item','rent_due','game_over','executed','won')
+       'draw_distribution','draw_slot','pool_summary','board_cell','control_state')
+ACTIONS=('spin','pay_rent','pick','skip','reroll','remove','toggle','use','board_skip','respin','swap','give_up')
+PHASES=('spin','choose_symbol','choose_item','rent_due','game_over','executed','won','board_modify')
 RAW_FIELDS={'disabled','selectable','removable','unlocked','bossfight','boss_active','terminal','won',
             'taken','passed','or_better','force_pick','is_item','minimum_mode',
             'p_common','p_uncommon','p_rare','p_very_rare',
@@ -54,7 +54,7 @@ def make_schema(previous=None):
     keys.update('group:'+g for rows in CATALOG.values() if isinstance(rows,dict) for row in rows.values() if isinstance(row,dict) for g in row.get('groups',[]))
     keys.update('rarity:'+r for r in (*RARITIES,'essence','none'))
     keys.update('phase:'+p for p in PHASES);keys.update('resume:'+p for p in PHASES)
-    keys.update('source:'+s for s in ('normal','post_rent','reroll','effect','none'))
+    keys.update('source:'+s for s in ('normal','post_rent','reroll','effect','none','passed','same_rarity'))
     keys.update('offer:'+s for s in ('symbols','items','fine_print','none'))
     keys.update('distribution:'+s for s in ('ordinary','current_rule','reroll'))
     vocab=list(previous['vocabulary']) if previous else ['<PAD>']
@@ -129,7 +129,19 @@ class StateEncoder:
         for index,symbol in enumerate(obs['symbols']):
             fields={k:v for k,v in symbol.items() if k!='type'}
             symbol_refs.append(content('symbol','symbol',symbol['type'],order=index,removable=fine_print.removable(symbol['type']),**fields))
-        for index,item in enumerate(obs['items']):content('item','item',item['type'],order=index,**{k:v for k,v in item.items() if k!='type'})
+        item_refs=[]
+        for index,item in enumerate(obs['items']):item_refs.append(content('item','item',item['type'],order=index,**{k:v for k,v in item.items() if k!='type'}))
+        board_refs={}
+        for cell in c.get('board',[]):
+            symbol=cell['symbol'];board_refs[cell['position']]=content('board_cell','symbol',symbol['type'],slot_index=cell['position'],order=cell['inventory_index'],**{k:v for k,v in symbol.items() if k!='type'})
+        for index,t in enumerate(c.get('board_items',[])):content('control_state','item',t,queue_index=index)
+        for source,positions,multiplier in c.get('board_multipliers',[]):
+            for pos in positions:content('control_state','item',source,slot_index=pos,multiplier=multiplier)
+        for t in c.get('just_added_items',[]):content('control_state','item',t,taken=True)
+        for t in c.get('credit_end_items',[]):content('control_state','item',t,disabled=False)
+        if c.get('credit_essence_bonus'):content('control_state','item','credit_card_essence',destroyed_count=1)
+        for key,t in [('pillow_rare','comfy_pillow'),('pillow_very_rare','comfy_pillow_essence')]:
+            if c.get(key):content('control_state','item',t,count=c[key])
         candidate_refs={}
         namespace='symbol' if c['offer_kind']=='symbols' else 'item'
         for card in obs['cards']:
@@ -165,6 +177,9 @@ class StateEncoder:
             for index,t in enumerate(c['stolen_'+namespace+'s']):content('stolen_'+namespace,namespace,t,order=index)
         def constraint(kind,slot_kind,index,offer_kind,constraint,source=None):
             attrs=['offer:'+offer_kind,'source:'+(source or constraint.get('_source','effect'))]
+            if constraint.get('forced_group') and constraint['forced_group']!='passed':attrs.append('group:'+constraint['forced_group'])
+            if constraint.get('forced_group')=='passed':attrs.append('source:passed')
+            if constraint.get('all_symbols_same'):attrs.append('source:same_rarity')
             ref=emit(kind,attrs=attrs,queue_index=index,or_better=constraint.get('or_better',False),force_pick=constraint.get('force_pick',False))
             for slot,rarity in enumerate(constraint.get('forced_rarity',[])):
                 emit(slot_kind,'rarity:'+rarity,queue_index=index,slot_index=slot,or_better=constraint.get('or_better',False))
@@ -188,11 +203,15 @@ class StateEncoder:
                 emit('draw_slot',attrs=['distribution:'+tag],slot_index=slot,**{'p_'+r:probabilities[i] for i,r in enumerate(RARITIES)})
         actions=[]
         for label in obs['actions']:
-            kind,_,index=label.partition(':');target=0
+            kind,_,index=label.partition(':');target=0;second=-1
             if kind=='pick':target=candidate_refs[int(index)]
             elif kind=='remove':target=symbol_refs[int(index)]
+            elif kind in ('toggle','use'):target=item_refs[int(index)]
+            elif kind=='respin':target=board_refs[int(index)]
+            elif kind=='swap':
+                a,b=map(int,index.split(':'));target=board_refs[a];second=board_refs[b]
             costs=[float(c['token_costs']['reroll']) if kind=='reroll' else 0.0,float(c['token_costs']['removal']) if kind=='remove' else 0.0]
-            actions.append(dict(kind=self.action_kinds[kind],target=target,distribution=distribution_refs.get('reroll',-1) if kind=='reroll' else -1,values=costs))
+            actions.append(dict(kind=self.action_kinds[kind],target=target,distribution=distribution_refs.get('reroll',-1) if kind=='reroll' else second,values=costs))
         return dict(schema_version=VERSION,schema_sha256=self.fingerprint,revision=obs['revision'],tokens=tokens,actions=actions,
                     action_labels=list(obs['actions']),draft_distributions=distributions)
 

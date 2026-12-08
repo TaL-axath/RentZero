@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "vocabulary": [
     "<PAD>",
     "contract:1",
@@ -522,7 +522,11 @@
     "symbol:wildcard",
     "symbol:wine",
     "symbol:witch",
-    "symbol:wolf"
+    "symbol:wolf",
+    "phase:board_modify",
+    "resume:board_modify",
+    "source:passed",
+    "source:same_rarity"
   ],
   "token_kinds": [
     "<PAD>",
@@ -546,7 +550,9 @@
     "fixed_candidate",
     "draw_distribution",
     "draw_slot",
-    "pool_summary"
+    "pool_summary",
+    "board_cell",
+    "control_state"
   ],
   "action_kinds": [
     "<PAD>",
@@ -555,7 +561,13 @@
     "pick",
     "skip",
     "reroll",
-    "remove"
+    "remove",
+    "toggle",
+    "use",
+    "board_skip",
+    "respin",
+    "swap",
+    "give_up"
   ],
   "numeric_fields": [
     "base_value",

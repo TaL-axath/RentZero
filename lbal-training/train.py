@@ -208,6 +208,7 @@ def train(config,run_dir,resume=None,stop_at=None):
             states=[];action_rows=[];logps=[];value_rows=[];reward_rows=[];done_rows=[];results=[];new_episodes=0;spins=0
             packing_seconds=inference_seconds=actor_seconds=0.
             decision_entropy=defaultdict(lambda: [0,0.,0.,0]);origin_steps=defaultdict(int)
+            toggle_choices=0;toggle_opportunities=0
             model.eval()
             for t in range(config['rollout_steps']):
                 batch_states=[o['state'] for o in observations]
@@ -222,6 +223,8 @@ def train(config,run_dir,resume=None,stop_at=None):
                             z=decision_entropy[observation['summary']['decision_kind']];z[0]+=1;z[1]+=h;z[2]+=h/max(1e-8,math.log(max(2,len(state['action_labels']))));z[3]+=p>.99
                 inference_seconds+=time.perf_counter()-segment
                 labels=[s['action_labels'][i] for s,i in zip(batch_states,indices)]
+                toggle_choices+=sum(label.startswith('toggle:') for label in labels)
+                toggle_opportunities+=sum(any(label.startswith('toggle:') for label in s['action_labels']) for s in batch_states)
                 segment=time.perf_counter()
                 rows=actors.step(labels,plan)
                 actor_seconds+=time.perf_counter()-segment
@@ -293,6 +296,8 @@ def train(config,run_dir,resume=None,stop_at=None):
             record.update(train_origin='normal',curriculum_stats=episode_stats(list(midwindow)),
                           curriculum_reset_probability=config.get('state_curriculum',{}).get('probability',0) if config.get('state_curriculum') else 0)
             record.update(origin_decisions=dict(origin_steps),decision_entropy={k:dict(samples=z[0],entropy=z[1]/z[0],normalized_entropy=z[2]/z[0],pmax_over_99=z[3]/z[0]) for k,z in decision_entropy.items()})
+            record.update(toggle_choices=toggle_choices,toggle_opportunities=toggle_opportunities,
+                          toggle_choice_rate=toggle_choices/max(1,toggle_opportunities))
             log(record);print(json.dumps(record,ensure_ascii=False),flush=True)
             if (update in config['eval_updates'] if 'eval_updates' in config else update%config['eval_every']==0) or update==config['updates']:
                 heartbeat(state='evaluating')
@@ -303,6 +308,12 @@ def train(config,run_dir,resume=None,stop_at=None):
                     log(dict(type='eval',update=update,steps=steps,**evaluation))
                 target=next((r for r in evaluations if r['floor']==20),evaluations[-1]);score=target['win_rate']
                 if score>best_score:best_score=score;checkpoint('best.pt',update)
+                if config.get('eval_min_win_rate') is not None and score<float(config['eval_min_win_rate']):
+                    checkpoint('latest.pt',update)
+                    heartbeat(state='stopped',update=update,steps=steps,best_eval_win_rate=best_score,
+                              stop_reason='evaluation_regression',eval_win_rate=score,
+                              eval_min_win_rate=float(config['eval_min_win_rate']))
+                    return
             if update%config['checkpoint_every']==0 or update==config['updates']:checkpoint('latest.pt',update)
             if (run_dir/'STOP_AFTER_UPDATE').exists():
                 checkpoint('latest.pt',update);heartbeat(state='stopped',update=update,steps=steps);return

@@ -129,9 +129,11 @@ def settle_generated(board, *, items=(), trace=True, rng=None, directions=None, 
         if s.type not in base:raise UnsupportedRule(f'Generation reaches unsupported symbol {s.type}')
         count=s.times_displayed+1 if initial else int(CATALOG['symbols'][s.type]['rarity'] is not None)
         f=Form(len(forms),pos,replace(s,times_displayed=count));forms.append(f)
-        f.wildcard=s.type=='wildcard'
+        f.wildcard=s.type=='wildcard' or (s.type=='cat' and not fp.no_effect('cat') and (rules.count('copycat') or 'copycat_essence' in rules.persistent['destroyed_types']))
         bonuses=[0];multis=[1];rules.modify([f.symbol],bonuses,multis)
         f.bonuses['item']=bonuses[0];f.multipliers['item']=multis[0]
+        for source,positions,multiplier in (context or {}).get('board_multipliers',[]):
+            if pos in positions:f.multipliers[source]=multiplier
         f.bonuses['fine_print'],f.multipliers['fine_print']=fp.modifiers(s.type,CATALOG['symbols'][s.type]['rarity'])
         if base[s.type]+s.permanent_bonus+bonuses[0]<0:
             f.bonuses['tax']=rules.count('tax_evasion')
@@ -238,6 +240,9 @@ def settle_generated(board, *, items=(), trace=True, rng=None, directions=None, 
         changed=False;marks=set();blast_marks=set();links=[];transforms=[];bomb_wave=False;pan_sources=[]
         if any(f.symbol.type=='sun' and g.symbol.type=='moon' and adjacent(f,g) for f in forms for g in forms):trigger_permanent('clear_sky_essence')
         additions=rules.activate_permanent([f.symbol for f in current])
+        if 'copycat_essence' in rules.consumed:
+            for f in forms:
+                if f.symbol.type=='cat' and not fp.no_effect('cat'):f.wildcard=True
         if additions:
             for f in forms:f.symbol=apply_bonuses(f.symbol,additions)
         if clumps_dirty and (rules.count('rusty_gear') or rules.count('rusty_gear_essence')):

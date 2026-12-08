@@ -101,9 +101,9 @@ def main():
     expect_error(lambda:encoder.decode_action(encoded,0,env.revision+1));expect_error(lambda:encoder.decode_action(encoded,-1))
     checks.append('Instance-sensitive removal targets, reversible action mapping and stale revision guard')
     env.reset();env.run.phase='choose_item';env.offer=dict(kind='items',cards=['credit_card','quiver','copycat'],constraint={})
-    encoded=encoder.encode(env.observe());assert encoded['action_labels']==['pick:1','skip']
+    encoded=encoder.encode(env.observe());assert encoded['action_labels']==['pick:0','pick:1','pick:2','skip']
     assert sum(t['kind']==encoder.kinds['candidate'] for t in encoded['tokens'])==3
-    checks.append('Blocked candidates remain visible but never appear as legal actions')
+    checks.append('Formerly excluded candidates are visible and selectable')
     env.reset();env.run.items=[Item('void_party')];env.run.persistent['bonuses']=[dict(type='cat',bonus=7)]
     env.run.phase='choose_symbol';env.offer=dict(kind='symbols',cards=['cat','void_stone'],constraint={})
     encoded=encoder.encode(env.observe());candidates=[t for t in encoded['tokens'] if t['kind']==encoder.kinds['candidate']]
@@ -112,7 +112,7 @@ def main():
     checks.append('Candidate previews include permanent bonuses and current rarity overrides')
     env.reset();env.run.items=[Item(t) for t in sorted(SUPPORTED-EXCLUDED_ITEMS)];env.run.inventory=[Symbol(t) for t,row in CATALOG['symbols'].items() if row['rarity'] is not None]
     big=encoder.encode(env.observe());assert sum(t['kind']==encoder.kinds['symbol'] for t in big['tokens'])==145
-    assert sum(t['kind']==encoder.kinds['item'] for t in big['tokens'])==200
+    assert sum(t['kind']==encoder.kinds['item'] for t in big['tokens'])==226
     env.run.inventory=[Symbol('coin',permanent_bonus=i) for i in range(800)];large=encoder.encode(env.observe())
     env.run.phase='won';terminal=encoder.encode(env.observe());batch=encoder.batch([first,big,large,terminal])
     assert sum(batch['token_mask'][2])==len(large['tokens']) and sum(batch['action_mask'][3])==0

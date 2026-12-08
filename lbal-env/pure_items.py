@@ -30,6 +30,12 @@ SUPPORTED = (FIXED | PEPPERS | set(GROUP_ADD) | set(TYPE_ADD) |
              {t+'_essence' for t in FIXED|PEPPERS|{'piggy_bank','swear_jar','white_pepper','black_pepper','lemon'}})
 
 
+# Explicit newly ported control/passive rules; catalog membership alone is insufficient.
+SUPPORTED.update({'adoption_papers','barrel_o_dwarves','blue_suits','booster_pack','coffee',
+ 'comfy_pillow','comfy_pillow_essence','copycat','copycat_essence','credit_card','credit_card_essence',
+ 'devils_deal','goldilocks','lunchbox','oil_can','oil_can_essence','red_suits','swapping_device',
+ 'swapping_device_essence','symbol_bomb_big','symbol_bomb_small','symbol_bomb_very_big','treasure_map'})
+
 @dataclass(frozen=True)
 class Item:
     type: str
@@ -85,10 +91,10 @@ class ItemRules:
             if item.disabled or item.type in self.consumed or item.type not in PERMANENT_ESSENCES:continue
             key,targets,kind=PERMANENT_ESSENCES[item.type];v=DATA[item.type]['values']
             count=sum(s.type in targets if key=='type' else any(t in GROUPS[s.type] for t in targets) for s in cells)
-            if item.type=='quigley_the_wolf_essence':
+            if item.type in ('quigley_the_wolf_essence','copycat_essence'):
                 from pure_logic import NEIGHBORS
                 from pure_clumps import components
-                count=max(map(len,components(cells,lambda n:self.adjacent(n,NEIGHBORS),lambda s:s.type in ('dog','wolf'),lambda a,b:True)),default=0)
+                count=max(map(len,components(cells,lambda n:self.adjacent(n,NEIGHBORS),lambda s:s.type in (('cat',) if item.type=='copycat_essence' else ('dog','wolf')),lambda a,b:True)),default=0)
             if item.type=='birdhouse_essence':
                 from pure_logic import NEIGHBORS
                 remaining={n for n,s in enumerate(cells) if 'bird' in GROUPS[s.type]};count=0
@@ -267,7 +273,10 @@ class ItemRules:
                 if consume:
                     if t=='treasure_map_essence':self.after_spin_symbols.extend(['key','mega_chest'])
                     else:self.pending_choices.extend([('symbols',dict(forced_rarity=[r]*3)) for r in ['uncommon']*v[0]+['very_rare']*v[2]])
-            elif t=='frozen_pizza':saved+=1
+            elif t in ('frozen_pizza','treasure_map','blue_suits','red_suits'):saved+=1
+            elif t in ('credit_card','oil_can'):saved=(saved+1)%v[0]
+            elif t=='credit_card_essence':consume=True
+            elif t in ('oil_can_essence','swapping_device_essence'):consume=saved>=v[0]
             elif t in ('void_party','mobius_strip'):saved=0
             elif t=='lucky_seven_essence':saved+=1;consume=saved>=v[0]
             elif t=='zaroffs_contract_essence':

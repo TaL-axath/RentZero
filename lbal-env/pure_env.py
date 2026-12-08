@@ -1,6 +1,6 @@
 """Scene-free Floor 1-20 decision loop with optional landlord combat.
 
-No Godot process. Scope-excluded cards remain visible but cannot be selected.
+No Godot process. Catalog items include player controls and board decisions.
 Rewards are sparse terminal wins. Raw observations include queued-contract
 diagnostics; StateEncoder masks their unrevealed identities for policy inputs.
 """
@@ -32,6 +32,11 @@ class PureDecisionEnv:
         self.unlocked=unlocked
         self.forced=ForcedQueue()
         self.revision=0
+        self.just_added_items=set()
+        self.credit_essence_bonus=False
+        self.credit_end_items=set()
+        self.pillow_rare=self.pillow_very_rare=0
+        self.board_queue=[];self.board_multipliers=[]
         self.pending=deque()
         self.resume_phase='spin'
         self.offer=None
@@ -44,7 +49,11 @@ class PureDecisionEnv:
 
     def _symbol_count(self):
         mirrors=sum(i.count for i in self.run.items if i.type in ('shattered_mirror','shattered_mirror_essence') and not i.disabled)
-        return max(0,3-mirrors-int(self.run.boss.rules.has(30)))
+        count=3-mirrors-int(self.run.boss.rules.has(30))
+        for item in self.run.items:
+            if item.type=='credit_card' and (not item.disabled or item.type in self.credit_end_items) and item.saved_value==0 and item.type not in self.just_added_items:count+=DATA[item.type]['values'][1]*item.count
+        if self.credit_essence_bonus or any(i.type=='credit_card_essence' and not i.disabled and i.type not in self.just_added_items for i in self.run.items):count+=DATA['credit_card_essence']['values'][0]
+        return max(0,count)
 
     def _queue_symbol(self, post_rent=False,force_pick=False):
         constraint=self.forced.take(self._symbol_count())
@@ -72,6 +81,7 @@ class PureDecisionEnv:
         owned=[s.type for s in self.run.inventory] if kind=='symbols' else [i.type for i in self.run.items]
         from pure_draft import symbol_rarity_overrides
         overrides=symbol_rarity_overrides(self.run.items,self.run.persistent)
+        if constraint.get('forced_group')=='passed':constraint['passed']=sorted(self.passed)
         cards=list(constraint['fixed_cards']) if 'fixed_cards' in constraint else draw_offer(self.run.rng,kind=kind,rent_paid=self.run.rent_paid,
                          multiplier=self.rarity_multiplier if kind=='symbols' else 1,
                          forced=constraint,owned=owned,unlocked=self.unlocked,
@@ -90,7 +100,9 @@ class PureDecisionEnv:
     def _choices(self):
         """Build legal choices without copying the complete game observation."""
         run=self.run
+        from pure_controls import item_actions,board_actions
         actions=[];cards=[]
+        if run.phase=='board_modify':return board_actions(self),[]
         if self.offer:
             symbol=self.offer['kind']=='symbols'
             for index,t in enumerate(self.offer['cards']):
@@ -105,7 +117,9 @@ class PureDecisionEnv:
             actions.append('spin')
             if run.resources['removals']>=1+int(run.boss.rules.has(25)):
                 actions.extend(f'remove:{i}' for i,s in enumerate(run.inventory) if run.boss.rules.removable(s.type))
-        elif run.phase=='rent_due':actions.append('pay_rent')
+        elif run.phase=='rent_due':
+            actions.append('pay_rent' if run.coins>=run.rent else 'give_up')
+        actions.extend(item_actions(self))
         return actions,cards
 
     def observe(self):
@@ -127,10 +141,14 @@ class PureDecisionEnv:
                         forced_queue=self.forced.groups,pending_choices=list(self.pending),
                         recently_destroyed=self.recently_destroyed,taken=sorted(self.taken),passed=sorted(self.passed),
                         symbol_count=self._symbol_count(),
+                        just_added_items=sorted(self.just_added_items),credit_essence_bonus=self.credit_essence_bonus,credit_end_items=sorted(self.credit_end_items),
+                        pillow_rare=self.pillow_rare,pillow_very_rare=self.pillow_very_rare,
+                        board_items=list(self.board_queue),board_multipliers=deepcopy(self.board_multipliers),
+                        board=[dict(position=j,inventory_index=i,symbol=_record_snapshot(run.inventory[i]) if i is not None else _record_snapshot(Symbol('empty'))) for j,i in enumerate(run.pending_spin['mapping'])] if run.phase=='board_modify' else [],
                         token_costs=dict(reroll=1+int(run.boss.rules.has(24)),removal=1+int(run.boss.rules.has(25))),
                         boss_counter=run.boss.counter,boss_available=run.boss.available,
                         stolen_symbols=run.boss.stolen_symbols,stolen_items=run.boss.stolen_items)),
-                    coverage_restricted=True,board_sampling='original_reels',
+                    coverage_restricted=False,board_sampling='original_reels',
                     blocked_candidates=sum(not c['selectable'] for c in cards))
 
     def step(self, action, *, revision=None):
@@ -139,48 +157,37 @@ class PureDecisionEnv:
         run=self.run
         coins_before=run.coins
         destroyed_before=len(run.persistent.get('destroyed_items',[]))
-        if action=='spin':
+        if action.startswith('toggle:'):
+            index=int(action.split(':')[1]);item=run.items[index]
+            run.items[index]=replace(item,disabled=not item.disabled)
+        elif action.startswith('use:'):
+            from pure_controls import use_item
+            use_item(self,int(action.split(':')[1]))
+        elif action=='give_up':run.phase='game_over'
+        elif run.phase=='board_modify':
+            from pure_controls import modify_board
+            modify_board(self,action)
+            if not self.board_queue:
+                result=run.complete_spin(board_multipliers=self.board_multipliers)
+                self._after_spin(result,self._spin_before)
+        elif action=='spin':
             before={i.type for i in run.items}
-            result=run.spin()
-            for t in before-{i.type for i in run.items}:self.recently_destroyed[t]=3
-            self.rarity_multiplier=result.rarity_multiplier
-            self.forced.extend(result.forced_rarities)
-            self.pending.extend(result.pending_choices)
-            if run.phase=='won':self.pending.clear()
-            elif run.phase!='choose_symbol' and self.pending:
-                self.resume_phase=run.phase;self._next_offer()
-            elif run.phase=='choose_symbol':
-                if result.draft_effect!='skip':self._queue_symbol(force_pick=result.draft_effect=='pick')
-                if any(i.type=='frozen_pizza_essence' and not i.disabled for i in run.items):self._queue_symbol()
-                if result.draft_effect=='skip':self._pizza_offer()
-                self._next_offer()
+            self.just_added_items.clear()
+            self.credit_essence_bonus=any(i.type=='credit_card_essence' and not i.disabled for i in run.items)
+            from pure_controls import start_board
+            if start_board(self):
+                self._spin_before=before;run.prepare_spin();result=None
+            else:result=run.spin()
+            if result is not None:self._after_spin(result,before)
         elif action=='pay_rent':
-            essence_count=run.resources['essences'];run.resources['essences']=0
-            run.pay_rent()
-            # Original rent_increase removes expired entries, THEN decrements.
-            self.recently_destroyed={t:p-1 for t,p in self.recently_destroyed.items() if p>0}
-            if run.phase!='won':
-                if run.rent_paid>=3 and run.rent_paid%2==1:
-                    run.resources['rerolls']+=run.floor_rules['assistance'][0];run.resources['removals']+=run.floor_rules['assistance'][1]
-                    if self.unlocked:run.resources['essences']+=run.floor_rules['assistance'][2]
-                for _ in range(essence_count):self.pending.append(('items',dict(forced_rarity=['essence']*3)))
-                self._queue_symbol(post_rent=True)
-                for i in run.items:
-                    if not i.disabled and (i.type=='frozen_pizza_essence' or i.type=='frozen_pizza' and i.saved_value>=2):
-                        if i.type=='frozen_pizza':run.items[run.items.index(i)]=replace(i,saved_value=0)
-                        for _ in range(i.count):self._queue_symbol()
-                        break
-                for _ in range(1+sum(i.count for i in run.items if i.type=='bag_of_holding' and not i.disabled)):self.pending.append(('items',{}))
-                if any(i.type=='chili_powder_essence' and not i.disabled for i in run.items):
-                    run.items=consume_items(run.items,{'chili_powder_essence'},run.persistent)
-                    self.pending.appendleft(('items',dict(fixed_cards=sorted(t for t,row in DATA.items() if 'pepper' in row['groups']))))
-                self._next_offer()
+            self._pay_rent()
         elif action=='reroll':
             run.resources['rerolls']-=1+int(run.boss.rules.has(24))
             from pure_actions import spend_trigger
             run.items,income=spend_trigger(run.items,run.persistent,'spend_reroll_token');run.coins+=income
             # v1.2.24 reroll copies forced_rarity but not or_better.
             constraint=dict(forced_rarity=list(self.offer['constraint'].get('forced_rarity',[])))
+            if self.offer['constraint'].get('forced_group'):constraint['forced_group']=self.offer['constraint']['forced_group']
             constraint['_source']='reroll'
             if self.offer['constraint'].get('force_pick'):constraint['force_pick']=True
             self.pending.appendleft(('symbols',constraint));self._next_offer()
@@ -203,6 +210,7 @@ class PureDecisionEnv:
                 else:
                     from pure_items import acquire_item
                     run.items=acquire_item(run.items,t,dict(history=run.history,persistent=run.persistent))
+                    self.just_added_items.add(t)
             # Pop-up.resolve_event(add_item) grants one coin at zero balance
             # after the final queued item choice, allowing the next spin.
             if resolving_item and run.coins==0 and not any(k=='items' for k,_ in self.pending):
@@ -210,7 +218,7 @@ class PureDecisionEnv:
             self._pizza_offer()
             if run.boss.queued and not any(k=='fine_print' for k,_ in self.pending):self.pending.append(('fine_print',{}))
             self._next_offer()
-        if action not in ('spin','pay_rent'):run.boss.damage(run.coins-coins_before,run)
+        if action not in ('spin','pay_rent','board_skip') and not action.startswith(('swap:','respin:')):run.boss.damage(run.coins-coins_before,run)
         if run.phase=='won':self.offer=None;self.pending.clear()
         if any(i.type=='guillotine_essence' and not i.disabled for i in run.items) and run.coins>=DATA['guillotine_essence']['values'][0]:
             run.phase='executed';self.offer=None;self.pending.clear()
@@ -219,3 +227,51 @@ class PureDecisionEnv:
         self.revision+=1
         obs=self.observe()
         return obs,float(obs['won']),obs['terminal'],False,{}
+
+    def _after_spin(self,result,before):
+        run=self.run
+        self.last_spin_net=result.income-1
+        self.just_added_items.update({i.type for i in run.items}-before)
+        for t in before-{i.type for i in run.items}:self.recently_destroyed[t]=3
+        self.credit_end_items={i.type for i in run.items if not i.disabled}
+        if run.phase=='game_over' and run.spins_left==0:
+            from pure_controls import item_actions
+            run.phase='rent_due'
+            if run.coins<run.rent and not any(a.startswith('use:') for a in item_actions(self)):run.phase='game_over'
+        self.rarity_multiplier=result.rarity_multiplier
+        self.forced.extend(result.forced_rarities)
+        self.pending.extend(result.pending_choices)
+        if run.phase=='won':self.pending.clear()
+        elif run.phase!='choose_symbol' and self.pending:
+            self.resume_phase=run.phase;self._next_offer()
+        elif run.phase=='choose_symbol':
+            if result.draft_effect!='skip':self._queue_symbol(force_pick=result.draft_effect=='pick')
+            if any(i.type=='frozen_pizza_essence' and not i.disabled for i in run.items):self._queue_symbol()
+            if result.draft_effect=='skip':self._pizza_offer()
+            self._next_offer()
+
+    def _pay_rent(self,waived=False):
+        run=self.run
+        essence_count=run.resources['essences'];run.resources['essences']=0
+        run.pay_rent(waived=waived)
+        # Original rent_increase removes expired entries, THEN decrements.
+        self.recently_destroyed={t:p-1 for t,p in self.recently_destroyed.items() if p>0}
+        if run.phase!='won':
+            if run.rent_paid>=3 and run.rent_paid%2==1:
+                run.resources['rerolls']+=run.floor_rules['assistance'][0];run.resources['removals']+=run.floor_rules['assistance'][1]
+                if self.unlocked:run.resources['essences']+=run.floor_rules['assistance'][2]
+            for _ in range(essence_count):self.pending.append(('items',dict(forced_rarity=['essence']*3)))
+            self._queue_symbol(post_rent=True)
+            for i in run.items:
+                if not i.disabled and (i.type=='frozen_pizza_essence' or i.type=='frozen_pizza' and i.saved_value>=2):
+                    if i.type=='frozen_pizza':run.items[run.items.index(i)]=replace(i,saved_value=0)
+                    for _ in range(i.count):self._queue_symbol()
+                    break
+            for n in range(1+sum(i.count for i in run.items if i.type=='bag_of_holding' and not i.disabled)):
+                guarantee=(['very_rare']*self.pillow_very_rare if self.pillow_very_rare else ['rare']*self.pillow_rare) if n==0 else []
+                self.pending.append(('items',dict(forced_rarity=guarantee)))
+            self.pillow_rare=self.pillow_very_rare=0
+            if any(i.type=='chili_powder_essence' and not i.disabled for i in run.items):
+                run.items=consume_items(run.items,{'chili_powder_essence'},run.persistent)
+                self.pending.appendleft(('items',dict(fixed_cards=sorted(t for t,row in DATA.items() if 'pepper' in row['groups']))))
+            self._next_offer()

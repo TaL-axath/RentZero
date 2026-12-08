@@ -53,7 +53,15 @@ family('lucky_carrot golden_carrot shedding_season shedding_season_essence',name
 family('nori_the_rabbit lefty_the_rabbit lefty_the_rabbit_essence',names('rabbit rabbit_fluff'))
 family('turtle_and_rabbit turtle_and_rabbit_essence',names('rabbit turtle'))
 family('ninja_and_mouse ninja_and_mouse_essence',names('ninja mouse'))
-family('black_cat lucky_cat lucky_cat_essence',names('cat'))
+family('black_cat lucky_cat lucky_cat_essence copycat',names('cat'))
+family('lunchbox',group('food'))
+family('adoption_papers',group('animal'))
+family('barrel_o_dwarves',names('dwarf'))
+family('goldilocks',names('bear'))
+family('blue_suits',names('clubs spades'))
+family('red_suits',names('diamonds hearts'))
+family('treasure_map',names('key treasure_chest'))
+family('oil_can oil_can_essence swapping_device swapping_device_essence',ALL)
 family('triple_coins',names('coin'))
 family('cursed_katana',names('ninja'))
 family('ricky_the_banana',names('banana banana_peel'))
@@ -94,6 +102,7 @@ SCALAR_SYMBOLS=names('empty anchor apple beer bubble candy cheese chemical_seven
 SCALAR_SYMBOLS|=names('amethyst pear coconut_half')
 
 FEATURES=tuple('consume_targets consumers buff_targets buff_sources growth_targets growth_sources support_targets support_sources spawn_consumers producer_sources harm_targets harm_sources protection_targets protectors item_partners same_type_others inventory_delta empty_delta overflow_delta dud_delta other_display_probability_delta intrinsic_payout removal_intrinsic_delta trigger_payout immediate_coins reroll_delta removal_delta essence_delta growth_remaining self_expiring no_effect cannot_destroy item_symbol_partners item_item_partners item_trigger_progress item_trigger_ready global_event_item luck_log_delta draft_modifier generated_partner_types is_remove is_pick is_reroll is_skip'.split())
+GLOBAL_ITEMS |= names('booster_pack coffee comfy_pillow comfy_pillow_essence credit_card credit_card_essence devils_deal symbol_bomb_small symbol_bomb_big symbol_bomb_very_big')
 VERSION=1
 SCHEMA={'version':VERSION,'fields':FEATURES,'semantics':'structural_potential_v1','transform':'signed_log1p_except_probability_and_log_luck'}
 FINGERPRINT=hashlib.sha256(json.dumps(SCHEMA,sort_keys=True).encode()).hexdigest()
@@ -110,6 +119,7 @@ def audit():
 def tables(flags):
     flags=set(flags);consume=dict(CONSUME);buff=dict(BUFF);support=dict(SUPPORT);spawn=dict(SPAWN);grow=dict(GROW);harm=dict(HARM)
     if 'zaroffs_contract' in flags:consume['bounty_hunter']=group('human')
+    if 'copycat' in flags:support['cat']=ALL
     if 'dwarven_anvil' in flags:consume['dwarf']=consume['dwarf']|group('minerlikes')
     if 'dark_humor' in flags:buff['comedian']=buff['comedian']|group('darkhumor')
     if 'fifth_ace' in flags:

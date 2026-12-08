@@ -30,6 +30,7 @@ requirements 是兼容范围，不是所有版本均经验证。迁移现有检�
 ## 验证与训练
 
 ```bash
+python lbal-env/check_controls.py
 python lbal-env/check_pure_env.py
 python lbal-env/check_pure_episodes.py
 python lbal-env/check_pure_encoding.py
@@ -86,7 +87,7 @@ python lbal-training/train.py --config checkpoints/ppo-001/config.json --run ppo
 - [纯逻辑规则范围与接口](lbal-env/PURE_LOGIC.md)
 - [状态和动作编码](lbal-env/ENCODING.md)
 
-保留全部 145 种可抽符号、幸运值、胶囊、箭头与箭袋等规则；按约定屏蔽主动操作、Credit Card 扩展选项、Copycat 等范围外物品，具体掩码以规则文档为准。尚未宣称全交互穷举正确或稳定通关。
+保留全部 145 种可抽符号、幸运值、胶囊、箭头与箭袋等规则；已开放 226 项物品／精华、主动使用与启停，并支持 Credit Card、Copycat 和油壶／交换装置的盘面决策；旧权重需显式迁移到编码 v2，详见规则文档。尚未宣称全交互穷举正确或稳定通关。
 
 独立评测使用训练种子之外的种子，每 50 次更新按 F1/F10/F20 各 100 局粗评；最终复测：
 

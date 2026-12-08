@@ -29,7 +29,9 @@ def candidate_features(obs):
     items=[Item.parse(i) for i in obs['items']];persistent=obs['persistent']
     fp=FinePrint(obs['boss']['fine_print']);disabled={t for t in counts if fp.no_effect(t)}
     active_counts=Counter({t:c for t,c in counts.items() if t not in disabled})
-    outgoing,incoming=tables(tuple(sorted(owned.keys() & FLAG_ITEMS)))
+    flags=owned.keys() & (FLAG_ITEMS|{'copycat'})
+    if 'copycat_essence' in persistent.get('destroyed_types',[]):flags=flags|{'copycat'}
+    outgoing,incoming=tables(tuple(sorted(flags)))
     consume,buff,grow,support,spawn,harm,protect=outgoing
     ic,ib,ig,isu,isp,ih,ip=incoming
     # Historical resurrection and persistent transformations use only visible state.
