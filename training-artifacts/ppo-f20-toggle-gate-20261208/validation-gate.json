@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "reference_win_rate": 0.205078125,
+  "gated_win_rate": 0.203125,
+  "paired_outcome_differences": 1,
+  "sampled_toggles": 17
+}

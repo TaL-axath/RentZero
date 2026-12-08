@@ -1,0 +1,127 @@
+{
+  "name": "ppo-f20-toggle-gate-20261208",
+  "purpose": "training",
+  "seed": 20261218,
+  "device": "cuda",
+  "cpu_threads": 2,
+  "num_envs": 64,
+  "workers": 12,
+  "rollout_steps": 128,
+  "updates": 1866,
+  "minibatch_size": 256,
+  "minibatch_token_budget": 32768,
+  "ppo_epochs": 4,
+  "model": {
+    "width": 128,
+    "layers": 3,
+    "heads": 4,
+    "ff_width": 512,
+    "relation_dim": 44,
+    "relation_sha256": "6c5507e32edff5a36e7ae0419fc0434e1c2beb9ffa612effbeb502764cb5badc",
+    "economic_dim": 28,
+    "economic_sha256": "49788b26e5cfb294adafa3d5af577f7b49f46c71bf9bb24574c95d129395e215",
+    "toggle_gate_prior": 0.001
+  },
+  "learning_rate": 2e-05,
+  "final_learning_rate": 2e-05,
+  "adam_eps": 1e-05,
+  "weight_decay": 0.0001,
+  "gamma": 1.0,
+  "gae_lambda": 0.97,
+  "clip_ratio": 0.2,
+  "target_kl": 0.02,
+  "kl_stop_multiplier": 1.5,
+  "max_grad_norm": 0.5,
+  "value_coefficient": 0.5,
+  "rent_aux_coefficient": 0.1,
+  "income_aux_coefficient": 0.05,
+  "entropy_start": 0.0044502900580116024,
+  "entropy_end": 0.0044502900580116024,
+  "rent_weight": 0.0,
+  "boss_weight": 0.0,
+  "shaping_hold_updates": 0,
+  "shaping_zero_update": 1,
+  "curriculum": [
+    {
+      "from_update": 1,
+      "floors": [
+        20
+      ],
+      "weights": [
+        1
+      ]
+    }
+  ],
+  "eval_every": 122,
+  "eval_episodes_per_floor": 500,
+  "eval_floors": [
+    20
+  ],
+  "eval_seed_base": 900000000,
+  "eval_environment_seed_offset": 1000000000,
+  "checkpoint_every": 10,
+  "max_episode_actions": 10000,
+  "eval_batch_size": 32,
+  "environment_seed_offset": 8000000000,
+  "eval_updates": [
+    391,
+    416,
+    466,
+    566,
+    666,
+    766,
+    866,
+    966,
+    1066,
+    1166,
+    1266,
+    1366,
+    1466,
+    1566,
+    1666,
+    1766,
+    1866
+  ],
+  "experiment": {
+    "suite": "toggle-gate-recovery",
+    "source_update": 366,
+    "source_checkpoint": "F:\\python\\RentZero-training\\runs\\ppo-f20-toggle-gate-20261208\\gated-source.pt",
+    "baseline": {
+      "passed": true,
+      "reference_win_rate": 0.205078125,
+      "gated_win_rate": 0.203125,
+      "paired_outcome_differences": 1,
+      "sampled_toggles": 17
+    }
+  },
+  "entropy_schedule": [
+    {
+      "from_update": 1,
+      "coefficient": 0.015
+    },
+    {
+      "from_update": 245,
+      "coefficient": 0.008
+    }
+  ],
+  "array_only_ipc": true,
+  "rollout_tensor_cache": true,
+  "rollout_cache_max_mb": 2048,
+  "state_curriculum": null,
+  "canonical_item_toggles": true,
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "eval_min_win_rate": 0.17
+}
