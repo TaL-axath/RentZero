@@ -10,13 +10,13 @@
 ```powershell
 git pull --ff-only
 python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
-python lbal-training/launch_training.py --config lbal-training/configs/ppo_f20_toggle_portable.json --resume training-artifacts/ppo-f20-toggle-gate-20261208/best.pt --run f20-other-machine --updates 3000
+python lbal-training/launch_training.py --config lbal-training/configs/ppo_f20_toggle_portable.json --resume training-artifacts/ppo-f20-toggle-gate-20261208/best.pt --run f20-other-machine --updates 5598
 ```
 
 CUDA 检查应为 `True`。已有本机修改时，先保存修改再拉取。运行名应唯一；
 再次续训时显式指定该次运行的 `latest.pt`。`--updates` 是累计目标更新数，
 必须大于检查点更新数，不是“额外训练多少次”。
-便携配置每 100 次更新评估一次，评估列表覆盖到 3000；若训练超过 3000，
+便携配置每 100 次更新评估一次，评估列表覆盖到 5598；若训练超过 5598，
 同时延长配置中的 `eval_updates`，避免只在最终更新时评估。
 
 - `best.pt`：最近备份中的最佳独立评估权重，推荐从它开始另一台机器的训练。
