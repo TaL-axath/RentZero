@@ -1,0 +1,75 @@
+{
+  "name": "ppo_f20",
+  "purpose": "training",
+  "seed": 20261208,
+  "device": "cuda",
+  "cpu_threads": 2,
+  "num_envs": 64,
+  "workers": 8,
+  "rollout_steps": 64,
+  "updates": 3850,
+  "minibatch_size": 256,
+  "minibatch_token_budget": 32768,
+  "ppo_epochs": 4,
+  "model": {
+    "width": 128,
+    "layers": 3,
+    "heads": 4,
+    "ff_width": 512
+  },
+  "learning_rate": 2e-05,
+  "final_learning_rate": 2e-05,
+  "adam_eps": 1e-05,
+  "weight_decay": 0.0001,
+  "gamma": 1.0,
+  "gae_lambda": 0.97,
+  "clip_ratio": 0.2,
+  "target_kl": 0.02,
+  "kl_stop_multiplier": 1.5,
+  "max_grad_norm": 0.5,
+  "value_coefficient": 0.5,
+  "rent_aux_coefficient": 0.1,
+  "income_aux_coefficient": 0.05,
+  "entropy_start": 0.005,
+  "entropy_end": 0.005,
+  "rent_weight": 0.0,
+  "boss_weight": 0.0,
+  "shaping_hold_updates": 500,
+  "shaping_zero_update": 2000,
+  "curriculum": [
+    {
+      "from_update": 1,
+      "floors": [
+        20
+      ],
+      "weights": [
+        1
+      ]
+    }
+  ],
+  "eval_every": 50,
+  "eval_episodes_per_floor": 100,
+  "eval_floors": [
+    1,
+    10,
+    20
+  ],
+  "eval_seed_base": 900000000,
+  "eval_environment_seed_offset": 1000000000,
+  "checkpoint_every": 50,
+  "max_episode_actions": 10000,
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ]
+}

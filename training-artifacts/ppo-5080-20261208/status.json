@@ -1,10 +1,10 @@
 {
-  "state": "collecting",
+  "state": "completed",
   "purpose": "training",
   "name": "ppo-5080-20261208",
   "pid": 10600,
   "started_at": "2026-12-07T18:23:02.905171+00:00",
-  "updated_at": "2026-12-08T00:46:55.613506+00:00",
+  "updated_at": "2026-12-08T01:08:37.514084+00:00",
   "parameters": 1412106,
   "hardware": {
     "device": "cuda",
@@ -13,9 +13,9 @@
     "cpu_count": 16
   },
   "schema_sha256": "83e6f529c8d58cbb9ac1bfee753081f011d0dc95fb36acf5c41d53a809f9e5e8",
-  "update": 2402,
-  "steps": 9834496,
-  "elapsed_seconds": 29577.866890900004,
+  "update": 2500,
+  "steps": 10240000,
+  "elapsed_seconds": 30879.766777800003,
   "reward_weights": [
     1.0,
     0.0,
@@ -27,10 +27,10 @@
     15,
     20
   ],
-  "rollout_step": 1,
+  "rollout_step": 49,
   "epoch": 4,
   "best_eval_win_rate": 0.2,
   "eval_floor": 20,
-  "eval_done": 99,
+  "eval_done": 100,
   "eval_total": 100
 }

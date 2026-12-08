@@ -1,0 +1,33 @@
+{
+  "state": "evaluating",
+  "purpose": "training",
+  "name": "ppo-f20-20261208",
+  "pid": 1900,
+  "started_at": "2026-12-08T01:27:00.053018+00:00",
+  "updated_at": "2026-12-08T02:52:28.124117+00:00",
+  "parameters": 1412106,
+  "hardware": {
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5080",
+    "torch": "2.11.0+cu128",
+    "cpu_count": 16
+  },
+  "schema_sha256": "83e6f529c8d58cbb9ac1bfee753081f011d0dc95fb36acf5c41d53a809f9e5e8",
+  "update": 2750,
+  "steps": 11264000,
+  "elapsed_seconds": 34044.80602929999,
+  "reward_weights": [
+    1.0,
+    0.0,
+    0.0
+  ],
+  "floors": [
+    20
+  ],
+  "rollout_step": 49,
+  "epoch": 3,
+  "best_eval_win_rate": 0.2,
+  "eval_floor": 1,
+  "eval_done": 61,
+  "eval_total": 100
+}
