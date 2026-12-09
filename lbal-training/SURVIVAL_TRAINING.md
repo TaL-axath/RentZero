@@ -18,4 +18,4 @@ python lbal-training/prepare_survival_run.py --checkpoint F:/path/to/source.pt -
 
 启动前需完成目标规模内存检查。不要与重型分叉并行，不覆盖旧训练或最佳权重。本机第3966轮仅有评估报告，未找到3966权重；当前最近完整权重为4000，不能把它标成3966。
 
-验证：原训练9项检查通过；新测试覆盖终局边界、房东mask、未观察未来mask、迁移策略/critic逐位一致、optimizer迁移、辅助梯度、释放CPU状态后的相同批次。独立小规模2轮CUDA smoke完成，辅助loss有效且CPU状态释放生效；4局smoke胜率不作为效果证据。正式训练尚须确认起点并验证目标规模内存。
+验证：原训练9项检查通过；新测试覆盖终局边界、房东mask、未观察未来mask、迁移策略/critic逐位一致、optimizer迁移、辅助梯度、释放CPU状态后的相同批次。独立小规模2轮CUDA smoke完成，辅助loss有效且CPU状态释放生效；4局smoke胜率不作为效果证据。用户已确认从实际保存的4000轮开始；正式长跑前验证目标规模内存。
