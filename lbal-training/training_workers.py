@@ -155,6 +155,19 @@ class VectorActors:
             p=ctx.Process(target=worker,args=(child,seeds[offset:offset+count],config),daemon=True);p.start();child.close()
             self.processes.append(p);self.connections.append(parent);self.counts.append(count);offset+=count
     def _receive(self):
+        if self.config.get('ready_worker_receive',True):
+            from multiprocessing.connection import wait
+            pending=dict(enumerate(self.connections));batches=[None]*len(pending)
+            while pending:
+                ready=wait(list(pending.values()))
+                for i,connection in list(pending.items()):
+                    if connection not in ready:continue
+                    status,data=connection.recv()
+                    if status!='ok':raise RuntimeError(data)
+                    batches[i]=unpack_rows(data) if self.config.get('packed_ipc',True) and not self.config.get('array_only_ipc',False) else data
+                    del pending[i]
+            # Completion order must never change environment/action alignment.
+            return [row for batch in batches for row in batch]
         result=[]
         for connection in self.connections:
             status,data=connection.recv()
