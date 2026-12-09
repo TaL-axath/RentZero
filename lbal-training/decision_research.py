@@ -27,7 +27,33 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def wait_for_commit_headroom(root, minimum_gib=4):
+    """Throttle diagnostic work before new batches when Windows commit is tight.
+
+    This cannot reserve memory or fix an unrelated process leak. It avoids
+    actively allocating more diagnostic batches while the machine is pressured.
+    """
+    if sys.platform != 'win32': return
+    import ctypes
+    class MemoryStatus(ctypes.Structure):
+        _fields_=[('length',ctypes.c_ulong),('load',ctypes.c_ulong)]+[
+            (name,ctypes.c_ulonglong) for name in
+            ('physical','available_physical','commit_limit','available_commit',
+             'virtual','available_virtual','extended')]
+    while True:
+        status=MemoryStatus();status.length=ctypes.sizeof(status)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            raise OSError('Cannot inspect Windows commit headroom')
+        available=status.available_commit/2**30
+        if available>=minimum_gib:return
+        root.mkdir(parents=True,exist_ok=True)
+        atomic(root/'memory-wait.json',dict(pid=os.getpid(),available_commit_gib=available,
+               required_gib=minimum_gib,updated_at=time.time()))
+        time.sleep(5)
+
+
 def load_policy(args):
+    wait_for_commit_headroom(args.output)
     if args.affinity and sys.platform == 'win32':
         import ctypes
         mask = sum(1 << x for x in args.affinity)
@@ -118,6 +144,7 @@ def collect(args, model, encoder, config, update):
     for _ in range(min(args.batch_size, args.episodes)): add()
     save()
     while active:
+        wait_for_commit_headroom(root)
         indices, probabilities = choose(model, encoder, [s for _,s in active])
         retained = []
         for (actor,state),index,probs in zip(active,indices,probabilities):
@@ -192,6 +219,7 @@ def fork(args, model, encoder, config, update):
             action=actor.obs['actions'][0]
 
     while next_job<len(jobs) or active:
+        wait_for_commit_headroom(root)
         while len(active)<args.batch_size and next_job<len(jobs):
             job=jobs[next_job];next_job+=1;sid,row,action,replicate=job
             actor=Actor(args.seed_base+sid,config); actor.control_toggles=set()
