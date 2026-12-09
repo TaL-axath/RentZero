@@ -1,10 +1,10 @@
 {
-  "state": "learning",
+  "state": "evaluating",
   "purpose": "training",
   "name": "ppo-f20-lambda099-20261209",
   "pid": 14328,
   "started_at": "2026-12-09T05:02:25.528425+00:00",
-  "updated_at": "2026-12-09T11:08:16.447187+00:00",
+  "updated_at": "2026-12-09T13:10:51.311081+00:00",
   "parameters": 1432459,
   "hardware": {
     "device": "cuda",
@@ -13,9 +13,9 @@
     "cpu_count": 16
   },
   "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
-  "update": 3126,
-  "steps": 24109056,
-  "elapsed_seconds": 67313.75968740002,
+  "update": 3566,
+  "steps": 27713536,
+  "elapsed_seconds": 74668.62341940001,
   "reward_weights": [
     1.0,
     0.0,
@@ -25,9 +25,9 @@
     20
   ],
   "rollout_step": 113,
-  "epoch": 2,
+  "epoch": 3,
   "best_eval_win_rate": 0.424,
   "eval_floor": 20,
-  "eval_done": 499,
+  "eval_done": 445,
   "eval_total": 500
 }
