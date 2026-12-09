@@ -86,17 +86,18 @@ def auxiliary_targets(results):
     return rent.reshape(-1),rm.reshape(-1),income.reshape(-1),im.reshape(-1)
 
 
-def minibatches(states,size,token_budget,rng):
-    indices=rng.permutation(len(states))
+def minibatches(states,size,token_budget,rng,token_lengths=None):
+    lengths=token_lengths if token_lengths is not None else [token_count(s) for s in states]
+    indices=rng.permutation(len(lengths))
     # Shuffle buckets, sort within each bucket to reduce padding; token budgets
     # limit padding memory, without dropping any long state or any instance.
     for begin in range(0,len(indices),size*8):
-        bucket=sorted(indices[begin:begin+size*8],key=lambda i:token_count(states[i]))
+        bucket=sorted(indices[begin:begin+size*8],key=lambda i:lengths[i])
         cursor=0
         while cursor<len(bucket):
             batch=[];maximum=0
             while cursor<len(bucket) and len(batch)<size:
-                index=bucket[cursor];newmax=max(maximum,token_count(states[index]))
+                index=bucket[cursor];newmax=max(maximum,lengths[index])
                 if batch and newmax*(len(batch)+1)>token_budget:break
                 batch.append(index);maximum=newmax;cursor+=1
             yield np.asarray(batch,dtype=np.int64)
@@ -179,7 +180,7 @@ def train(config,run_dir,resume=None,stop_at=None):
     parameter_count=sum(p.numel() for p in model.parameters())
     started=time.perf_counter();window=deque(maxlen=200);midwindow=deque(maxlen=200);actors=None;last_update=start_update-1
     if resume and (run_dir/'metrics.jsonl').exists():
-        for line in (run_dir/'metrics.jsonl').read_text(encoding='utf8').splitlines():
+        for line in (run_dir/'metrics.jsonl').open(encoding='utf8'):
             row=json.loads(line)
             if row.get('type')=='episode' and row.get('economic_dim',0)==config['model'].get('economic_dim',0):
                 (midwindow if row.get('origin')=='curriculum' else window).append(row)
@@ -230,7 +231,11 @@ def train(config,run_dir,resume=None,stop_at=None):
                 actor_seconds+=time.perf_counter()-segment
                 states.extend(batch_states);action_rows.append(indices);reward_rows.append(np.asarray([r['rewards'] for r in rows]));done_rows.append(np.asarray([r['done'] for r in rows],dtype=np.float32))
                 # Auxiliary labels need only scalar outcomes, not another copy of states.
-                results.append([{k:r[k] for k in ('done','income','rent_event')} for r in rows])
+                results.append([dict({k:r[k] for k in ('done','income','rent_event')},
+                    rent_before=before['summary']['rent_paid'],
+                    rent_after=r['episode']['rent_paid'] if r['done'] else r['summary']['rent_paid'],
+                    boss_before=before['summary']['boss_active'],won=bool(r['episode'] and r['episode']['won']))
+                    for before,r in zip(observations,rows)])
                 for before,row in zip(observations,rows):
                     origin_steps[before['summary'].get('origin','normal')]+=1
                     if row['episode']:
@@ -246,17 +251,23 @@ def train(config,run_dir,resume=None,stop_at=None):
             advantages=(component_adv*weights).sum(-1).reshape(-1);advantages=(advantages-advantages.mean())/(advantages.std()+1e-8)
             actions_np=np.asarray(action_rows).reshape(-1);old_logps=np.asarray(logps).reshape(-1);targets=returns.reshape(-1,3)
             rent_y,rent_mask,income_y,income_mask=auxiliary_targets(results)
+            from survival_aux import survival_targets
+            survival_y,survival_mask=survival_targets(results)
+            sample_count=len(states);rollout_lengths=[token_count(s) for s in states]
             collection_seconds=time.perf_counter()-cycle;steps+=len(states);heartbeat(state='learning',steps=steps)
             from rollout_cache import RolloutCache
             cache_started=time.perf_counter();rollout_cache=None
-            target_arrays=dict(actions=actions_np,logps=old_logps,advantages=advantages,returns=targets,rent=rent_y,rent_mask=rent_mask,income=income_y,income_mask=income_mask)
+            target_arrays=dict(actions=actions_np,logps=old_logps,advantages=advantages,returns=targets,rent=rent_y,rent_mask=rent_mask,income=income_y,income_mask=income_mask,survival=survival_y,survival_mask=survival_mask)
             if config.get('rollout_tensor_cache',False):
                 rollout_cache=RolloutCache(encoder,states,device,target_arrays,config.get('rollout_cache_max_mb',512),reclaim_memory=config.get('rollout_cache_reclaim_memory',True))
+            host_states_released=False
+            if config.get('release_cached_host_states',False) and rollout_cache is not None and rollout_cache.enabled:
+                states.clear();host_states_released=True
             cache_build_seconds=time.perf_counter()-cache_started;update_packing_seconds=0.
             model.train();stats=[];early=False;epochs_completed=0
             rng=np.random.default_rng(config['seed']+update)
             for epoch in range(config['ppo_epochs']):
-                for index in minibatches(states,config['minibatch_size'],config['minibatch_token_budget'],rng):
+                for index in minibatches(states,config['minibatch_size'],config['minibatch_token_budget'],rng,rollout_lengths):
                     packing_started=time.perf_counter()
                     if rollout_cache is not None and rollout_cache.enabled:
                         b,y=rollout_cache.batch(index)
@@ -274,11 +285,14 @@ def train(config,run_dir,resume=None,stop_at=None):
                     rent_loss=F.binary_cross_entropy_with_logits(out['rent'][rm],y['rent'][rm]) if rm.any() else out['rent'].sum()*0
                     error=y['income'][:,None]-out['income'];taus=torch.tensor([.1,.5,.9],device=device)
                     income_loss=(torch.maximum(taus*error,(taus-1)*error)[im]).mean() if im.any() else out['income'].sum()*0
+                    sm=y['survival_mask']
+                    survival_loss=(F.binary_cross_entropy_with_logits(out['survival'][sm],y['survival'][sm])
+                        if 'survival' in out and sm.any() else out['values'].sum()*0)
                     entropy=distribution.entropy().mean()
-                    loss=policy_loss+config['value_coefficient']*value_loss+config['rent_aux_coefficient']*rent_loss+config['income_aux_coefficient']*income_loss-entropy_coefficient*entropy
+                    loss=policy_loss+config['value_coefficient']*value_loss+config['rent_aux_coefficient']*rent_loss+config['income_aux_coefficient']*income_loss-entropy_coefficient*entropy+config.get('survival_aux_coefficient',0.)*survival_loss
                     if not torch.isfinite(loss):raise FloatingPointError('Non-finite training loss')
                     optimizer.zero_grad(set_to_none=True);loss.backward();grad=torch.nn.utils.clip_grad_norm_(model.parameters(),config['max_grad_norm'],error_if_nonfinite=True);optimizer.step()
-                    stats.append(dict(policy_loss=float(policy_loss.detach()),value_loss=float(value_loss.detach()),rent_aux_loss=float(rent_loss.detach()),income_aux_loss=float(income_loss.detach()),entropy=float(entropy.detach()),approx_kl=float(kl.detach()),clip_fraction=float(((ratio-1).abs()>config['clip_ratio']).float().mean().detach()),grad_norm=float(grad)))
+                    stats.append(dict(policy_loss=float(policy_loss.detach()),value_loss=float(value_loss.detach()),rent_aux_loss=float(rent_loss.detach()),income_aux_loss=float(income_loss.detach()),survival_aux_loss=float(survival_loss.detach()),entropy=float(entropy.detach()),approx_kl=float(kl.detach()),clip_fraction=float(((ratio-1).abs()>config['clip_ratio']).float().mean().detach()),grad_norm=float(grad)))
                 epochs_completed=epoch+1
                 if early:break
                 heartbeat(epoch=epoch+1)
@@ -287,13 +301,15 @@ def train(config,run_dir,resume=None,stop_at=None):
             ev=[]
             for k in range(3):
                 variance=float(np.var(targets[:,k]));ev.append(float(1-np.var(targets[:,k]-values.reshape(-1,3)[:,k])/variance) if variance>1e-10 else None)
-            record=dict(type='train',update=update,steps=steps,elapsed_seconds=elapsed_prior+time.perf_counter()-started,learning_rate=lr,entropy_coefficient=entropy_coefficient,rent_weight=float(weights[1]),boss_weight=float(weights[2]),floors=plan['floors'],samples=len(states),new_episodes=new_episodes,policy_steps_per_second=len(states)/collection_seconds,spins_per_second=spins/collection_seconds,collection_seconds=collection_seconds,update_seconds=time.perf_counter()-cycle,epochs_completed=epochs_completed,kl_early_stop=early,value_explained_variance=ev,rent_label_fraction=float(rent_mask.mean()),income_label_fraction=float(income_mask.mean()),gpu_peak_mb=torch.cuda.max_memory_allocated(device)/2**20 if device.type=='cuda' else 0.,**averaged,**episode_stats(list(window)))
+            record=dict(type='train',update=update,steps=steps,elapsed_seconds=elapsed_prior+time.perf_counter()-started,learning_rate=lr,entropy_coefficient=entropy_coefficient,rent_weight=float(weights[1]),boss_weight=float(weights[2]),floors=plan['floors'],samples=sample_count,new_episodes=new_episodes,policy_steps_per_second=sample_count/collection_seconds,spins_per_second=spins/collection_seconds,collection_seconds=collection_seconds,update_seconds=time.perf_counter()-cycle,epochs_completed=epochs_completed,kl_early_stop=early,value_explained_variance=ev,rent_label_fraction=float(rent_mask.mean()),income_label_fraction=float(income_mask.mean()),gpu_peak_mb=torch.cuda.max_memory_allocated(device)/2**20 if device.type=='cuda' else 0.,**averaged,**episode_stats(list(window)))
             # Wall times: inference includes pending CUDA work and CPU readback;
             # these are pipeline diagnostics, not CUDA kernel profiler timings.
             record.update(relation_sha256=config['model'].get('relation_sha256'),relation_dim=config['model'].get('relation_dim',0),packing_seconds=packing_seconds,inference_seconds=inference_seconds,actor_seconds=actor_seconds,packing_implementation='array_only_ragged_v3' if config.get('array_only_ipc',False) else 'cached_state_arrays_v2',packed_ipc=config.get('packed_ipc',True))
             record.update(array_only_ipc=config.get('array_only_ipc',False),rollout_cache_enabled=bool(rollout_cache is not None and rollout_cache.enabled),rollout_cache_bytes=rollout_cache.bytes if rollout_cache else 0,rollout_cache_fallback=rollout_cache.reason if rollout_cache else None,cache_build_seconds=cache_build_seconds,update_packing_seconds=update_packing_seconds)
             record['rollout_cache_memory_reclaimed']=bool(rollout_cache and rollout_cache.memory_reclaimed)
             record['optimizer_steps']=len(stats)
+            record['host_states_released']=host_states_released
+            record['survival_label_fraction']=survival_mask.mean(axis=0).tolist()
             record['native_hotspots']=bool(config.get('native_hotspots',False))
             rollout_cache=None
             record.update(train_origin='normal',curriculum_stats=episode_stats(list(midwindow)),
@@ -309,6 +325,7 @@ def train(config,run_dir,resume=None,stop_at=None):
                     audit_path=run_dir/f'symbol-selection-u{update}-f{evaluation["floor"]}.json'
                     atomic_json(audit_path,dict(update=update,floor=evaluation['floor'],episodes=evaluation['episodes'],wins=evaluation['wins'],economic_dim=config['model'].get('economic_dim',0),**evaluation['symbol_selection']))
                     log(dict(type='eval',update=update,steps=steps,**evaluation))
+                if config.get('save_eval_checkpoints',False):checkpoint(f'eval-u{update}.pt',update)
                 target=next((r for r in evaluations if r['floor']==20),evaluations[-1]);score=target['win_rate']
                 if score>best_score:best_score=score;checkpoint('best.pt',update)
                 if config.get('eval_min_win_rate') is not None and score<float(config['eval_min_win_rate']):
@@ -322,6 +339,11 @@ def train(config,run_dir,resume=None,stop_at=None):
                 checkpoint('latest.pt',update);heartbeat(state='stopped',update=update,steps=steps);return
             if stop_at is not None and update>=stop_at and update<config['updates']:
                 checkpoint('latest.pt',update);heartbeat(state='waiting',update=update,steps=steps,best_eval_win_rate=best_score);return
+            states.clear()
+            del b,y,out,distribution,loss
+            if config.get('release_cached_host_states',False):
+                import gc
+                gc.collect()
             heartbeat(state='between_updates',update=update,steps=steps,best_eval_win_rate=best_score)
         heartbeat(state='completed',update=last_update,steps=steps)
     except KeyboardInterrupt:

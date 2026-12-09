@@ -64,7 +64,7 @@ class Actor:
         return dict(state=compact(self.encoder,self.obs),summary=self.summary())
     def summary(self):
         return dict({k:self.obs[k] for k in ('phase','floor','coins','rent','rent_paid','spins','spins_left')},
-                    origin=self.episode_origin,decision_kind=self.obs['decision_context']['offer_kind'] or 'spin_remove')
+                    origin=self.episode_origin,boss_active=self.obs['boss']['active'],decision_kind=self.obs['decision_context']['offer_kind'] or 'spin_remove')
     def _filter_controls(self):
         if self.config.get('disable_item_toggles',False):
             self.obs['actions']=[a for a in self.obs['actions'] if not a.startswith('toggle:')]

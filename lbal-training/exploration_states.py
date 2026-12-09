@@ -71,6 +71,12 @@ def maybe_restore(actor,plan):
     if plan['floors']!=[20]:raise ValueError('Reachable-state curriculum requires F20')
     if actor.curriculum_rng.random()>=cfg['probability']:return False
     buckets=load_pool(cfg['path'],cfg['sha256'])
-    key=actor.curriculum_rng.choice(sorted(buckets))
+    keys=sorted(buckets)
+    weights=cfg.get('bucket_weights')
+    if weights is not None:
+        if set(weights)!=set(keys) or any(not isinstance(v,(int,float)) or not 0<v<float('inf') for v in weights.values()):
+            raise ValueError('Invalid curriculum bucket weights')
+        key=actor.curriculum_rng.choices(keys,weights=[weights[k] for k in keys])[0]
+    else:key=actor.curriculum_rng.choice(keys)
     restore(actor,actor.curriculum_rng.choice(buckets[key]))
     return True

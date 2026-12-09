@@ -127,6 +127,11 @@ class PolicyValueNet(nn.Module):
             nn.init.zeros_(self.toggle_gate.weight)
             nn.init.constant_(self.toggle_gate.bias,math.log(prior/(1-prior)))
 
+        self.survival_aux=None
+        if config.get('survival_aux',False):
+            self.survival_aux=mlp(d,2*d,3)
+            nn.init.zeros_(self.survival_aux[-1].weight);nn.init.zeros_(self.survival_aux[-1].bias)
+
     def forward(self,batch):
         b=batch;attrs=self.content(b['token_attributes'])*b['attribute_mask'].unsqueeze(-1)
         attrs=attrs.sum(2)/b['attribute_mask'].sum(2).clamp_min(1).unsqueeze(-1)
@@ -147,4 +152,6 @@ class PolicyValueNet(nn.Module):
         logits=logits.masked_fill(~b['action_mask'],-1e9)
         if self.toggle_gate is not None:
             logits=toggle_policy_logits(logits,self.toggle_gate(g),b['action_kinds']==self.toggle_kind,b['action_mask'])
-        return dict(logits=logits,values=torch.cat([head(g) for head in self.values],-1),rent=self.rent_aux(g).squeeze(-1),income=self.income_aux(g))
+        result=dict(logits=logits,values=torch.cat([head(g) for head in self.values],-1),rent=self.rent_aux(g).squeeze(-1),income=self.income_aux(g))
+        if self.survival_aux is not None:result['survival']=self.survival_aux(g)
+        return result
