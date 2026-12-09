@@ -1,0 +1,22 @@
+{
+  "path": "state-curriculum.pkl",
+  "sha256": "d506e84326150410714c52335ad18b217c14aa3a8d10f612334c457d25ea4e42",
+  "bucket_weights": {
+    "item_skip:cash_high": 0.04471111774305353,
+    "item_skip:cash_low": 0.023118736134988837,
+    "item_skip:cash_middle": 0.0903805808875492,
+    "late_low_base:cash_high": 0.04471111774305353,
+    "late_low_base:cash_low": 0.10339013110343158,
+    "late_low_base:cash_middle": 0.0903805808875492,
+    "repeat_consumer:cash_high": 0.03872096379708151,
+    "repeat_consumer:cash_low": 0.09532099101534276,
+    "repeat_consumer:cash_middle": 0.07286715385563673,
+    "reroll_keep:cash_high": 0.02827779376000325,
+    "reroll_keep:cash_low": 0.0800856511851584,
+    "reroll_keep:cash_middle": 0.06062913681314349,
+    "reroll_use:cash_high": 0.04357900695680819,
+    "reroll_use:cash_low": 0.09808449056107847,
+    "reroll_use:cash_middle": 0.0857425475561214
+  },
+  "probability": 0.25
+}
