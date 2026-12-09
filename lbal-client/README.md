@@ -1,0 +1,34 @@
+# RentZero 游戏内提示
+
+先关闭正在运行的游戏，再双击 `launch.cmd`。启动器打开原版游戏，使用原来的存档、语言和设置；启动前将顶层 `.save` / `.bak` 文件备份到本目录 `backups/`。直接从 Steam 普通启动不加载提示面板。
+
+面板提示选符号、选物品、重掷、移除或继续旋转。所有候选按模型策略概率降序排列，显示为 `80.7%`，保留一位小数。这是模型选择动作的概率，不是通关率；四舍五入后合计可能不等于 100.0%。移除建议在旋转前及删除界面显示，重复符号附带出现次数和永久收益供辨认。
+
+拖动面板标题移动位置；点击收起按钮或按 **F6** 折叠/展开。长列表可滚动。动画、交租和其他非决策界面会清除旧建议。所有游戏操作仍由玩家完成。
+
+固定权重为 **u2466**，开发集通关率 42.4%，另 500 场独立评测为 37.2%。`model/manifest.json` 记录 SHA-256，服务启动时校验；权重和推理源码均为本目录独立副本，不读取训练目录，不自动更新。只在用户要求时显式重新部署和重启服务。
+
+原版普通楼层支持；无尽模式、自定义楼层、训练未覆盖的候选/物品会明确提示不支持，不给出伪造概率。模型主要训练于 F20，其他楼层的建议质量可能不同。
+
+服务仅监听本机 `127.0.0.1:8876`，使用 CPU 两线程；不修改原版安装包。关闭游戏后服务保持驻留以便下次快速启动。`server-error.log` 保存服务错误。`launch.ps1 -CheckOnly` 仅检查或启动服务，不打开游戏。
+
+配置文件 `client-config.json` 中指定本机 Python、游戏路径和端口。Python 需要兼容当前权重的 PyTorch 等训练依赖；此部署使用本机现有环境。
+
+## 从仓库部署到另一台 Windows 设备
+
+先按仓库根目录说明安装 Python 依赖并安装正版游戏。在仓库根目录执行以下 PowerShell 命令，将 `--checkpoint` 改为希望固定使用的权重文件：
+
+```powershell
+python lbal-client/deploy.py `
+  --checkpoint "training-artifacts/ppo-f20-lambda099-20261209/best.pt" `
+  --destination "work/client-advisor" `
+  --game-exe "D:/SteamLibrary/steamapps/common/Luck be a Landlord/Luck be a Landlord.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -File work/client-advisor/launch.ps1 -CheckOnly
+.\work\client-advisor\launch.cmd
+```
+
+部署会复制指定权重、推理所需源码和资源目录表，并生成本机路径配置。仓库中的 `best.pt` 可能已被后续备份更新；部署后的版本以 `model/manifest.json` 为准。上述 u2466 是首次本机部署的版本，并非部署脚本强制指定的版本。
+
+`--destination` 必须是未部署过的新目录；脚本拒绝覆盖已有固定权重。日后更新时，先关闭游戏与旧推理服务，再指定新的权重和部署目录。测试部署可通过 `--port 8877` 与现有服务并存。
+
+验证记录：原版 v1.2.24 的独立测试存档中已跑通选符号、消耗重掷令牌后刷新、选物品、删除提示，以及面板折叠/展开；检查了动作集合、概率归一化、百分比一位小数及权重校验。本功能不包含游戏资源或玩家存档。

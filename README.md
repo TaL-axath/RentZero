@@ -98,3 +98,7 @@ python lbal-training/evaluate_checkpoint.py --checkpoint lbal-training/runs/ppo-
 ## 开发约定
 
 不要将游戏资源、凭据、运行日志和模型权重提交到 Git。修改编码需维护 schema 与检查点兼容性。修改规则后运行集成检查，修改训练后运行 check_training.py 与短程 smoke。原生差分测试工具和完整对照语料保留在开发工作区，不随本次纯运行仓库发布。
+
+## 游戏内决策提示（Windows）
+
+使用固定权重在原版客户端显示选符号、选物品、重掷与移除建议；动作概率保留一位小数，不跟随训练更新。部署与使用见 [客户端提示说明](lbal-client/README.md)。
