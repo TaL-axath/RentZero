@@ -191,5 +191,7 @@
   "item_toggle_mask_from_update": 627,
   "direct_array_encoding": true,
   "feature_fastpaths_from_update": 675,
-  "ready_worker_receive": true
+  "ready_worker_receive": true,
+  "native_hotspots": true,
+  "rollout_cache_reclaim_memory": true
 }

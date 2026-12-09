@@ -1,0 +1,38 @@
+{
+  "run": "ppo-f20-lambda099-20261209",
+  "weights": {
+    "latest.pt": {
+      "update": 4000,
+      "steps": 31268864,
+      "best_score": 0.424,
+      "bytes": 17296245,
+      "sha256": "37c13420c27892310c74d2fd8b3e0da66dd89834807dc18c42240e2eb655db72"
+    },
+    "best.pt": {
+      "update": 2466,
+      "steps": 18702336,
+      "best_score": 0.424,
+      "bytes": 17285265,
+      "sha256": "2820c7ae841567d2012d0b3aabdff2909d7c14fb68b4b4801c264130147d9ef8"
+    }
+  },
+  "metric_file": "metrics.jsonl.gz",
+  "metric_sha256_uncompressed": "4dacb2285d4648027d96ae186d8e3e2a4f97c13a1049d40e56b8d2329b7a4efd",
+  "metric_lines": 160588,
+  "latest_training": {
+    "update": 4005,
+    "steps": 31309824,
+    "policy_steps_per_second": 965.4018115563754,
+    "train_win_rate": 0.38,
+    "mean_rent_paid": 9.855
+  },
+  "evaluation": [
+    {
+      "update": 3966,
+      "floor": 20,
+      "wins": 202,
+      "episodes": 500,
+      "win_rate": 0.404
+    }
+  ]
+}
