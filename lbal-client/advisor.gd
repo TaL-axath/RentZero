@@ -120,11 +120,15 @@ func show_message(text):
 
 func poll():
 	var delta = 0.05
-	if not is_instance_valid(main):
-		main = get_root().get_node_or_null("Main")
+	var active_main = get_root().get_node_or_null("Main")
+	if not live_node(main) or main != active_main:
+		main = active_main
 		current_json = ""
 		last_sent = ""
-	if main == null or request == null: return false
+		pending_json = ""
+		if in_flight and is_instance_valid(request): request.cancel_request()
+		in_flight = false
+	if not live_node(main) or request == null: return false
 	var size = get_root().get_visible_rect().size
 	if size != viewport_size:
 		viewport_size = size
@@ -161,7 +165,12 @@ func poll():
 
 func response(result, code, _headers, bytes):
 	in_flight = false
-	if pending_json != current_json or pending_json != to_json(snapshot()): return
+	if not live_node(main) or main != get_root().get_node_or_null("Main"):
+		last_sent = ""
+		return
+	if pending_json != current_json or pending_json != to_json(snapshot()):
+		last_sent = ""
+		return
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		last_sent = ""
 		show_message("推理服务连接失败，正在重试…")
@@ -191,50 +200,74 @@ func fields(node, keys):
 func symbol_record(icon):
 	return fields(icon, ["type", "times_displayed", "times_coins_given", "permanent_bonus", "permanent_multiplier", "saved_value"])
 
+func live_node(node):
+	return is_instance_valid(node) and node.is_inside_tree() and not node.is_queued_for_deletion()
+
 func snapshot():
-	var pop = main.get_node("Pop-up Sprite/Pop-up")
-	var reels = main.get_node("Reels")
-	var inventory = main.get_node("Items")
-	var landlord = main.get_node("Landlord")
-	var coins = main.get_node("Coins")
-	var title = main.get_node("Title").visible or main.get_node("Options Sprite/Options").visible
+	var waiting = {"title":false, "busy":true}
+	if not live_node(main) or main != get_root().get_node_or_null("Main"): return waiting
+	var pop = main.get_node_or_null("Pop-up Sprite/Pop-up")
+	var reels = main.get_node_or_null("Reels")
+	var inventory = main.get_node_or_null("Items")
+	var landlord = main.get_node_or_null("Landlord")
+	var coins = main.get_node_or_null("Coins")
+	var title_node = main.get_node_or_null("Title")
+	var options = main.get_node_or_null("Options Sprite/Options")
+	var coin_sum = main.get_node_or_null("Sums/Coin Sum")
+	var hp_sum = main.get_node_or_null("Sums/HP Sum")
+	var stats = main.get_node_or_null("Stats Sprite/Stats")
+	for node in [pop,reels,inventory,landlord,coins,title_node,options,coin_sum,hp_sum,stats]:
+		if not live_node(node): return waiting
+	var title = title_node.visible or options.visible
 	var busy = reels.spinning or reels.effects_playing or reels.counting_symbols or reels.checking_effects or landlord.anim_time > 0
-	busy = busy or coins.queued_increase != 0 or main.get_node("Sums/Coin Sum").value != 0 or main.get_node("Sums/HP Sum").adding
+	busy = busy or coins.queued_increase != 0 or coin_sum.value != 0 or hp_sum.adding
 	if pop.emails.size() > 0 and (pop.offset_y != pop.offset_top or not pop.locked_in_position): busy = true
 	if title or busy: return {"title":title, "busy":busy,"phase":pop.emails[0].type if pop.emails.size() else "spin","spinning":reels.spinning,"effects":reels.effects_playing,"counting":reels.counting_symbols,"checking":reels.checking_effects,"offset":pop.offset_y,"top":pop.offset_top,"locked":pop.locked_in_position}
 	var phase = pop.emails[0].type if pop.emails.size() else "spin"
+	if not phase in ["spin", "add_tile", "add_item", "removal_token_prompt"]: return waiting
 	var symbols = []
 	var names = {}
 	for reel in reels.reels:
+		if not live_node(reel): return waiting
 		for icon in reel.icons:
+			if not live_node(icon): return waiting
 			if icon.type != "empty" and not icon.destroyed and not icon.removed:
 				symbols.append(symbol_record(icon))
 				names[icon.type] = tr(icon.type)
+		# The native pending queue contains symbol ID strings, not dictionaries.
 		for queued in reel.icon_types_to_be_added:
-			var row = {"type":queued.type, "times_displayed":0, "times_coins_given":0, "permanent_bonus":0, "permanent_multiplier":1, "saved_value":0}
-			for key in row.keys():
-				if queued.has(key): row[key] = queued[key]
+			if typeof(queued) != TYPE_STRING: return waiting
+			var row = {"type":queued, "times_displayed":0, "times_coins_given":0, "permanent_bonus":0, "permanent_multiplier":1, "saved_value":0}
+			for bonus in pop.permanent_bonuses:
+				var applies = bonus.get("type", "") == queued
+				if not bonus.has("type") and bonus.has("groups"):
+					applies = main.group_database.symbols.get(bonus.groups, []).has(queued)
+				if applies:
+					if bonus.has("bonus"): row.permanent_bonus += bonus.bonus
+					elif bonus.has("multiplier"): row.permanent_multiplier *= bonus.multiplier
 			symbols.append(row)
-			names[row.type] = tr(row.type)
+			names[queued] = tr(queued)
 	var items = []
 	for item in inventory.items:
+		if not live_node(item): return waiting
 		if not item.destroyed:
 			items.append({"type":item.type,"count":item.item_count,"saved_value":item.saved_value,"disabled":item.disabled,"destroy_counters":item.destroy_counters})
 			names[item.type] = tr(item.type)
 	var cards = []
 	if phase in ["add_tile", "add_item"]:
 		for card in pop.cards:
-			if is_instance_valid(card):
+			if live_node(card):
 				cards.append({"type":card.data.type,"active":card.active})
 				names[card.data.type] = tr(card.data.type)
+			else: return waiting
 	var buttons = []
 	for button in pop.buttons:
-		if is_instance_valid(button) and button.active and button.is_visible_in_tree() and button.call == "resolve_event" and button.args.size() == 1:
+		if live_node(button) and button.active and button.is_visible_in_tree() and button.call == "resolve_event" and button.args.size() == 1:
 			buttons.append(button.args[0])
 	var p = fields(pop,["current_floor","current_modded_floor","spins","times_rent_paid","rent_values","reroll_tokens","removal_tokens","essence_tokens","permanent_bonuses","destroyed_symbol_types","removed_symbol_types","forced_rarities","rarity_bonuses","symbols_to_choose_from","comfy_pillow_triggers","comfy_pillow_essence_triggers","reroll_cost","removal_cost","just_rerolled","hex_of_hoarding_trigger","endless_mode"])
 	return {"title":false,"busy":false,"phase":phase,"popup":p,"cards":cards,"buttons":buttons,"symbols":symbols,"items":items,"names":names,
 		"emails":pop.emails,"constraint":pop.emails[0].extra_values if pop.emails.size() else {},"coins":coins.coins,
-		"unlocked":main.get_node("Stats Sprite/Stats").essences_unlocked,"bossfight":main.get_node("Stats Sprite/Stats").bossfight_unlocked,
+		"unlocked":stats.essences_unlocked,"bossfight":stats.bossfight_unlocked,
 		"boss":{"active":pop.doing_boss_fight,"hp":landlord.hp,"max_hp":landlord.max_hp,"fine_print":landlord.fine_print,"queued":landlord.queued_fine_print},
 		"boss_counter":landlord.fine_print_counter,"boss_available":landlord.possible_fine_print,"stolen_symbols":landlord.stolen_symbols,"stolen_items":landlord.stolen_items,
 		"destroyed_items":inventory.destroyed_items,"destroyed_item_types":inventory.destroyed_item_types,"total_peppers":inventory.total_peppers,

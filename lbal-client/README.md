@@ -32,3 +32,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File work/client-advisor/launch.p
 `--destination` 必须是未部署过的新目录；脚本拒绝覆盖已有固定权重。日后更新时，先关闭游戏与旧推理服务，再指定新的权重和部署目录。测试部署可通过 `--port 8877` 与现有服务并存。
 
 验证记录：原版 v1.2.24 的独立测试存档中已跑通选符号、消耗重掷令牌后刷新、选物品、删除提示，以及面板折叠/展开；检查了动作集合、概率归一化、百分比一位小数及权重校验。本功能不包含游戏资源或玩家存档。
+## 客户端状态读取回归检查
+
+`check_native_snapshot.gd` 用于验证：带有待加入符号的存档能正常输出建议，随后切换为囤货魔咒的强制选牌状态仍能输出合法、归一化的概率且不含跳过。需要先将测试用存档副本放入 `%APPDATA%/RentZero-Advisor-Test`，并启动本地推理服务。测试会修改这个独立测试目录；不会写入玩家正式存档。没有待加入符号的测试存档会明确失败。
+
+```powershell
+& "D:/SteamLibrary/steamapps/common/Luck be a Landlord/Luck be a Landlord.exe" --no-window --script "F:/path/to/RentZero/lbal-client/check_native_snapshot.gd" --advisor-test --advisor-port=8876
+```
+
+2026-12-09 修复：原版 `icon_types_to_be_added` 是符号 ID 字符串数组，不能当字典读取。待加入符号按原版初始化字段与永久加成编码；同时保护场景切换期间的节点读取，并在过期响应被丢弃后允许重新请求。独立存档回归通过（1 个待加入符号，强制选牌输出 4 个合法动作），另通过场景重载检查。
