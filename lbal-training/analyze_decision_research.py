@@ -31,7 +31,7 @@ def holm(values):
     return result
 
 
-def summarize(pool, records, expected_replicates):
+def summarize(pool, records, expected_replicates, replicate_start=0, selected=None):
     # A decision sampled under two categories remains one statistical state.
     canonical={};aliases={};labels=defaultdict(set);states=pool['states']
     for sid,row in enumerate(states):
@@ -41,6 +41,8 @@ def summarize(pool, records, expected_replicates):
         if primary!=sid:
             assert row['observation']==states[primary]['observation']
             assert row['actions']==states[primary]['actions']
+    if selected is not None and any(sid not in aliases or aliases[sid]!=sid for sid in selected):
+        raise ValueError('Confirmation IDs must be canonical unique state IDs')
     by_state=defaultdict(lambda:defaultdict(dict));seen=set()
     for record in records:
         sid=record['state_id'];action=record['action'];rep=record['replicate']
@@ -54,7 +56,9 @@ def summarize(pool, records, expected_replicates):
         by_state[sid][action][rep]=bool(record['won'])
     summaries=[];comparisons=[];incomplete=[]
     for sid in sorted(set(aliases.values())):
-        row=states[sid];actions=by_state[sid];expected=set(range(expected_replicates))
+        if selected is not None and sid not in selected: continue
+        row=states[sid];actions=by_state[sid]
+        expected=set(range(replicate_start,replicate_start+expected_replicates))
         if any(not expected.issubset(actions[a]) for a in row['actions']):
             incomplete.append(sid);continue
         # Use precisely the prespecified first N; no optional-stopping label.
@@ -98,7 +102,9 @@ def summarize(pool, records, expected_replicates):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--pool',type=Path,required=True)
     p.add_argument('--replicates',type=int,default=16);p.add_argument('--partial',action='store_true')
+    p.add_argument('--replicate-start',type=int,default=0);p.add_argument('--state-ids',type=Path)
     args=p.parse_args();root=args.pool
+    if args.replicates<1 or args.replicate_start<0:raise ValueError('Invalid replicate range')
     manifest=json.loads((root/'manifest.json').read_text(encoding='utf8'))
     if json.loads((root/'collection-status.json').read_text())['state']!='complete':
         raise ValueError('Collection state IDs are not yet stable')
@@ -106,17 +112,21 @@ def main():
     if hashlib.sha256(content).hexdigest()!=manifest['states_sha256']:raise ValueError('Untrusted state pool')
     pool=pickle.loads(content)
     records=[]
-    with (root/f'fork-{args.replicates}.jsonl').open('rb') as f:
+    suffix=f'-start{args.replicate_start}' if args.replicate_start else ''
+    with (root/f'fork-{args.replicates}{suffix}.jsonl').open('rb') as f:
         for line in f:
             if not line.endswith(b'\n'):
                 if args.partial:break
                 raise ValueError('Incomplete output line')
             records.append(json.loads(line))
-    report=summarize(pool,records,args.replicates)
+    selected=set(json.loads(args.state_ids.read_text(encoding='utf8'))) if args.state_ids else None
+    if selected is not None and (not selected or any(type(sid)!=int or not 0<=sid<len(pool['states']) for sid in selected)):
+        raise ValueError('Invalid selected state IDs')
+    report=summarize(pool,records,args.replicates,args.replicate_start,selected)
     if report['incomplete_state_ids'] and not args.partial:raise ValueError('Forks incomplete')
     report.update(update=manifest['update'],checkpoint_sha256=manifest['checkpoint_sha256'],
-                  replicates=args.replicates,partial=args.partial)
-    path=root/f'analysis-{args.replicates}.json';temp=path.with_suffix('.tmp')
+                  replicates=args.replicates,replicate_start=args.replicate_start,partial=args.partial)
+    path=root/f'analysis-{args.replicates}{suffix}.json';temp=path.with_suffix('.tmp')
     temp.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8');temp.replace(path)
     print(json.dumps({k:report[k] for k in ('unique_states','complete_states','duplicate_states','comparisons','positive_screens')}))
 

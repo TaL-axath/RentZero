@@ -190,15 +190,25 @@ def fork(args, model, encoder, config, update):
     if json.loads((root/'collection-status.json').read_text())['state'] != 'complete':
         raise ValueError('Wait for collection completion')
     pool = pickle.loads((root/'states.pkl').read_bytes())
-    out = root / ('fork-'+str(args.replicates)+'.jsonl')
+    suffix = '-start'+str(args.replicate_start) if args.replicate_start else ''
+    out = root / ('fork-'+str(args.replicates)+suffix+'.jsonl')
     completed=set()
     if out.exists():
         for line in out.read_text(encoding='utf8').splitlines():
             row=json.loads(line); completed.add((row['state_id'],row['action'],row['replicate']))
     plan=dict(floors=[20],weights=[1]); started=time.time(); next_job=0; active=[]
     jobs=[]
+    selected = None
+    if args.state_ids:
+        selected = set(json.loads(args.state_ids.read_text(encoding='utf8')))
+        if any(type(sid)!=int or not 0<=sid<len(pool['states']) for sid in selected):
+            raise ValueError('Invalid selected state IDs')
+        if not selected: raise ValueError('Empty selected state list')
+        if any(sid>=args.state_limit for sid in selected):
+            raise ValueError('Selected state falls outside --state-limit')
     for sid,row in enumerate(pool['states'][:args.state_limit]):
-        for replicate in range(args.replicates):
+        if selected is not None and sid not in selected: continue
+        for replicate in range(args.replicate_start,args.replicate_start+args.replicates):
             for action in row['actions']:
                 if (sid,action,replicate) not in completed: jobs.append((sid,row,action,replicate))
     log=out.open('a',encoding='utf8')
@@ -239,10 +249,12 @@ def fork(args, model, encoder, config, update):
         active=retained
         atomic(root/'fork-status.json',dict(state='running',pid=os.getpid(),
             completed=len(completed)+next_job-len(active),total=len(completed)+len(jobs),
-            replicates=args.replicates,seconds=time.time()-started,updated_at=time.time()))
+            replicates=args.replicates,replicate_start=args.replicate_start,
+            result_file=out.name,seconds=time.time()-started,updated_at=time.time()))
     log.close()
     atomic(root/'fork-status.json',dict(state='complete',completed=len(completed)+len(jobs),
-        replicates=args.replicates,seconds=time.time()-started,updated_at=time.time()))
+        replicates=args.replicates,replicate_start=args.replicate_start,
+        result_file=out.name,seconds=time.time()-started,updated_at=time.time()))
 
 
 def main():
@@ -252,9 +264,13 @@ def main():
     p.add_argument('--batch-size',type=int,default=8);p.add_argument('--threads',type=int,default=2)
     p.add_argument('--affinity',type=int,nargs='*',default=[12,13,14,15]);p.add_argument('--native',action='store_true')
     p.add_argument('--seed-base',type=int,default=2026120900);p.add_argument('--replicates',type=int,default=16)
+    p.add_argument('--replicate-start',type=int,default=0)
+    p.add_argument('--state-ids',type=Path,help='JSON array of original state IDs for independent confirmation')
     p.add_argument('--state-limit',type=int,default=300);args=p.parse_args()
     if min(args.episodes,args.per_bucket,args.batch_size,args.threads,args.replicates,args.state_limit)<1:
         p.error('Positive dimensions required')
+    if args.replicate_start<0 or args.replicate_start+args.replicates>100000:
+        p.error('Replicate range must stay within each state seed namespace')
     model,encoder,config,update=load_policy(args)
     (collect if args.mode=='collect' else fork)(args,model,encoder,config,update)
 

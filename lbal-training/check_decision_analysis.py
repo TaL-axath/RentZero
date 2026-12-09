@@ -17,6 +17,12 @@ assert report['unique_states']==1 and report['duplicate_states']==1
 assert len(report['positive_screens'])==1 and report['comparisons']==1
 assert report['states'][0]['categories']==['item_skip','other']
 assert summarize(pool,records[:1],16)['complete_states']==0
+fresh=[dict(r,replicate=r['replicate']+16,future_seed=r['future_seed']+16) for r in records]
+assert summarize(pool,fresh,16,16,{0})['complete_states']==1
+assert summarize(pool,records,16,16,{0})['complete_states']==0
+try:summarize(pool,records,16,0,{1})
+except ValueError:pass
+else:raise AssertionError('alias confirmation ID accepted')
 try:summarize(pool,records+[records[0]],16)
 except ValueError:pass
 else:raise AssertionError('duplicate branch accepted')
