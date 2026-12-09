@@ -1,10 +1,10 @@
 {
-  "state": "collecting",
+  "state": "failed",
   "purpose": "training",
   "name": "ppo-f20-lambda099-20261209",
   "pid": 30056,
   "started_at": "2026-12-09T13:37:40.208384+00:00",
-  "updated_at": "2026-12-09T15:09:21.206848+00:00",
+  "updated_at": "2026-12-09T15:09:22.282594+00:00",
   "parameters": 1432459,
   "hardware": {
     "device": "cuda",
@@ -15,7 +15,7 @@
   "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
   "update": 4006,
   "steps": 31309824,
-  "elapsed_seconds": 81334.8448694,
+  "elapsed_seconds": 81335.92149190002,
   "reward_weights": [
     1.0,
     0.0,
@@ -29,5 +29,6 @@
   "best_eval_win_rate": 0.424,
   "eval_floor": 20,
   "eval_done": 499,
-  "eval_total": 500
+  "eval_total": 500,
+  "error": "Traceback (most recent call last):\n  File \"F:\\python\\RentZero-training\\sync-repo\\lbal-training\\train.py\", line 215, in train\n    segment=time.perf_counter();packed=tensor_batch(encoder,batch_states,device)\n                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"F:\\python\\RentZero-training\\sync-repo\\lbal-training\\training_model.py\", line 28, in tensor_batch\n    d=len(FEATURES);extra=np.zeros((len(states),raw['action_mask'].shape[1],2*d),np.float32)\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy._core._exceptions._ArrayMemoryError: Unable to allocate 4.10 MiB for an array with shape (64, 191, 88) and data type float32\n"
 }
