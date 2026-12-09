@@ -16,11 +16,11 @@ def compact(encoder,obs):
     state=encoder.encode(obs,array_output=direct);state.pop('draft_distributions')
     if getattr(encoder,'relation_features',False):
         from candidate_relations import candidate_features, FINGERPRINT
-        state['relations'],state['relation_mask']=candidate_features(obs)
+        state['relations'],state['relation_mask']=getattr(encoder,'_native_relations',candidate_features)(obs)
         state['relation_sha256']=FINGERPRINT
     if getattr(encoder,'economic_features',False):
         from candidate_economics import candidate_features as economic_features,FINGERPRINT as ECONOMIC_FINGERPRINT
-        state['economics'],state['economic_mask']=economic_features(obs)
+        state['economics'],state['economic_mask']=getattr(encoder,'_native_economics',economic_features)(obs)
         state['economic_sha256']=ECONOMIC_FINGERPRINT
     arrays=state['_arrays'] if direct else state_arrays(state);state['_arrays']=arrays
     if getattr(encoder,'array_only',False):
@@ -36,6 +36,9 @@ def compact(encoder,obs):
 class Actor:
     def __init__(self,seed,config):
         self.rng=random.Random(seed);self.env=PureDecisionEnv();self.encoder=StateEncoder();self.config=config
+        if config.get('native_hotspots',False):
+            from native_hotspots import encoder
+            self.encoder=encoder()
         self.curriculum_rng=random.Random(seed ^ 0x6A09E667)
         self.encoder.relation_features=bool(config.get('model',{}).get('relation_dim',0))
         self.encoder.economic_features=bool(config.get('model',{}).get('economic_dim',0))

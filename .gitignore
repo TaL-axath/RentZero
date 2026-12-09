@@ -14,3 +14,11 @@ venv/
 work/
 checkpoints/
 .DS_Store
+
+# Local compiled observation accelerators
+_native_*.pyd
+_native_*.so
+_native_*.pdb
+_native_*.lib
+/lbal-env/encoding.lib
+native-hotspots-manifest.json

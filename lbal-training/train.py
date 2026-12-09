@@ -251,7 +251,7 @@ def train(config,run_dir,resume=None,stop_at=None):
             cache_started=time.perf_counter();rollout_cache=None
             target_arrays=dict(actions=actions_np,logps=old_logps,advantages=advantages,returns=targets,rent=rent_y,rent_mask=rent_mask,income=income_y,income_mask=income_mask)
             if config.get('rollout_tensor_cache',False):
-                rollout_cache=RolloutCache(encoder,states,device,target_arrays,config.get('rollout_cache_max_mb',512))
+                rollout_cache=RolloutCache(encoder,states,device,target_arrays,config.get('rollout_cache_max_mb',512),reclaim_memory=config.get('rollout_cache_reclaim_memory',True))
             cache_build_seconds=time.perf_counter()-cache_started;update_packing_seconds=0.
             model.train();stats=[];early=False;epochs_completed=0
             rng=np.random.default_rng(config['seed']+update)
@@ -292,6 +292,9 @@ def train(config,run_dir,resume=None,stop_at=None):
             # these are pipeline diagnostics, not CUDA kernel profiler timings.
             record.update(relation_sha256=config['model'].get('relation_sha256'),relation_dim=config['model'].get('relation_dim',0),packing_seconds=packing_seconds,inference_seconds=inference_seconds,actor_seconds=actor_seconds,packing_implementation='array_only_ragged_v3' if config.get('array_only_ipc',False) else 'cached_state_arrays_v2',packed_ipc=config.get('packed_ipc',True))
             record.update(array_only_ipc=config.get('array_only_ipc',False),rollout_cache_enabled=bool(rollout_cache is not None and rollout_cache.enabled),rollout_cache_bytes=rollout_cache.bytes if rollout_cache else 0,rollout_cache_fallback=rollout_cache.reason if rollout_cache else None,cache_build_seconds=cache_build_seconds,update_packing_seconds=update_packing_seconds)
+            record['rollout_cache_memory_reclaimed']=bool(rollout_cache and rollout_cache.memory_reclaimed)
+            record['optimizer_steps']=len(stats)
+            record['native_hotspots']=bool(config.get('native_hotspots',False))
             rollout_cache=None
             record.update(train_origin='normal',curriculum_stats=episode_stats(list(midwindow)),
                           curriculum_reset_probability=config.get('state_curriculum',{}).get('probability',0) if config.get('state_curriculum') else 0)

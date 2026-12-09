@@ -93,27 +93,33 @@ class StateEncoder:
         if array_output:
             import numpy as np
             from encoding_arrays import EncodingArrays
-            direct=EncodingArrays(len(FIELDS))
+            direct=getattr(self,'_array_builder',EncodingArrays)(len(FIELDS))
             if not hasattr(self,'_array_templates'):
                 self._array_templates={k:(np.asarray(v,np.float32),np.asarray(m,np.bool_),a)
                                        for k,(v,m,a) in self._content_templates.items()}
         c=obs['decision_context']  # old/incomplete observations fail explicitly
         from pure_items import Item
         overrides=symbol_rarity_overrides([Item.parse(i) for i in obs['items']],obs['persistent'])
-        tokens=[]
+        tokens=[];numeric_writer=getattr(self,'_numeric_writer',None) if array_output else None
+        native_numbers=getattr(direct,'write_numbers',None)
         def emit(kind,identity='special:none',attrs=(),_base=None,**numbers):
+            if native_numbers is not None:
+                native_numbers(_base,numbers,self.columns,RAW_FIELDS)
+                return direct.emit(self.kinds[kind],self.ids[identity],[self.ids[a] for a in attrs])
             if direct is not None:values,mask=direct.row(_base)
             else:
                 values=[0.0]*len(FIELDS) if _base is None else _base[0].copy()
                 mask=[False]*len(FIELDS) if _base is None else _base[1].copy()
-            for name,value in numbers.items():
-                if value is None:
-                    if _base is not None and name in self.columns:
-                        col=self.columns[name];values[col]=0.0;mask[col]=False
-                    continue
-                value=float(value)
-                if not math.isfinite(value):raise ValueError(f'Non-finite {name}')
-                col=self.columns[name];values[col]=value if name in RAW_FIELDS else math.copysign(math.log1p(abs(value)),value);mask[col]=True
+            if numeric_writer is not None:numeric_writer(values,mask,numbers,self.columns,RAW_FIELDS,_base is not None)
+            else:
+                for name,value in numbers.items():
+                    if value is None:
+                        if _base is not None and name in self.columns:
+                            col=self.columns[name];values[col]=0.0;mask[col]=False
+                        continue
+                    value=float(value)
+                    if not math.isfinite(value):raise ValueError(f'Non-finite {name}')
+                    col=self.columns[name];values[col]=value if name in RAW_FIELDS else math.copysign(math.log1p(abs(value)),value);mask[col]=True
             if direct is not None:return direct.emit(self.kinds[kind],self.ids[identity],[self.ids[a] for a in attrs])
             tokens.append(dict(kind=self.kinds[kind],id=self.ids[identity],attributes=[self.ids[a] for a in attrs],values=values,value_mask=mask))
             return len(tokens)-1

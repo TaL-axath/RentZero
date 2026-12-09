@@ -5,8 +5,9 @@ from training_arrays import state_arrays,token_count,action_count
 from pure_encoding import FIELDS
 
 class RolloutCache:
-    def __init__(self,encoder,states,device,targets=None,max_mb=512):
+    def __init__(self,encoder,states,device,targets=None,max_mb=512,reclaim_memory=True):
         self.batch_data=None;self.targets={};self.bytes=0;self.reason=None
+        self.memory_reclaimed=False
         if any(s['schema_sha256']!=encoder.fingerprint for s in states):raise ValueError('Mixed encoder schemas')
         prepared=[s['_arrays'] if '_arrays' in s else state_arrays(s) for s in states]
         self.nt=np.asarray([token_count(s) for s in states],dtype=np.int64)
@@ -19,6 +20,13 @@ class RolloutCache:
         if estimate>max_mb*2**20:self.reason='configured_memory_limit';return
         if torch.device(device).type=='cuda':
             free,_=torch.cuda.mem_get_info(device)
+            # Driver free memory excludes unused blocks held by PyTorch. Only
+            # under pressure, release those blocks and recheck actual free
+            # memory; never count fragmented/reserved blocks as guaranteed space.
+            if reclaim_memory and estimate>max(0,free-1024*2**20):
+                with torch.cuda.device(device):torch.cuda.empty_cache()
+                self.memory_reclaimed=True
+                free,_=torch.cuda.mem_get_info(device)
             if estimate>max(0,free-1024*2**20):self.reason='device_memory_reserve';return
         raw={}
         for key in ('token_ids','token_kinds','token_values','value_mask','action_kinds','action_targets','action_distributions','action_values'):
