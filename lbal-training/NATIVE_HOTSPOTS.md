@@ -62,3 +62,17 @@ Before publication, the integrated source passed 2048 observation comparisons,
 512 deterministic trajectory steps, identical tensors/model outputs, and CUDA
 cache reserve/fallback, cached targets and gradient checks. Hardware and workload
 can change the speedup; use the benchmark to measure the target device.
+
+## Windows CPython 3.11 validation
+
+The build explicitly defines `MS_WIN64` for Zig's x64 GNU target because older
+Windows Python headers only derive that flag in the MSVC branch. This preserves
+the correct pointer/size ABI without modifying the installed Python headers.
+
+On RTX 5080 / Python 3.11.5 / NumPy 2.4.6, the build passed 500 frozen observation
+comparisons, 512 trajectory steps, exact tensors/model outputs, and CUDA cache
+reclamation/fallback/gradient checks. With 64 environments, 12 workers, CPU 0-11,
+and identical frozen weights, the ABBA sampling comparison measured 750.9 Python
+versus 811.8 native decisions/s (+8.1%). All four trajectory hashes were identical.
+This measures sampling only; it is not a full PPO-training speed claim.
+Raw results: `benchmarks/native-performance-5080-py311.json`.

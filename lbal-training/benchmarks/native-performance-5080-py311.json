@@ -1,0 +1,97 @@
+{
+  "python_sps": 750.8987990236716,
+  "native_sps": 811.7547799797421,
+  "speedup_percent": 8.104418469598862,
+  "trace_equal": true,
+  "python": "3.11.5",
+  "gpu": "RTX 5080",
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "abba": [
+    {
+      "native": false,
+      "samples": 16384,
+      "seconds": 21.870798100018874,
+      "packing_seconds": 2.265811700170161,
+      "inference_seconds": 2.008821499737678,
+      "actor_seconds": 17.596164900111035,
+      "decisions_per_second": 749.1267545460931,
+      "completed_episodes": 159,
+      "trace_sha256": "b2e87cd4fb6b6059796d8c9f89839fc8f44a4815d159cd2a87196346d47e9a4f",
+      "hash_seed": "0"
+    },
+    {
+      "native": true,
+      "samples": 16384,
+      "seconds": 20.251632299972698,
+      "packing_seconds": 2.2963846000493504,
+      "inference_seconds": 2.011748600023566,
+      "actor_seconds": 15.943499099899782,
+      "decisions_per_second": 809.0212066521714,
+      "completed_episodes": 159,
+      "trace_sha256": "b2e87cd4fb6b6059796d8c9f89839fc8f44a4815d159cd2a87196346d47e9a4f",
+      "hash_seed": "0"
+    },
+    {
+      "native": true,
+      "samples": 16384,
+      "seconds": 20.11523809999926,
+      "packing_seconds": 2.2606461999821477,
+      "inference_seconds": 2.0128591000975575,
+      "actor_seconds": 15.841732799919555,
+      "decisions_per_second": 814.5068886855782,
+      "completed_episodes": 159,
+      "trace_sha256": "b2e87cd4fb6b6059796d8c9f89839fc8f44a4815d159cd2a87196346d47e9a4f",
+      "hash_seed": "0"
+    },
+    {
+      "native": false,
+      "samples": 16384,
+      "seconds": 21.767572400247445,
+      "packing_seconds": 2.2513182997936383,
+      "inference_seconds": 2.005726200150093,
+      "actor_seconds": 17.510527900303714,
+      "decisions_per_second": 752.6792468513279,
+      "completed_episodes": 159,
+      "trace_sha256": "b2e87cd4fb6b6059796d8c9f89839fc8f44a4815d159cd2a87196346d47e9a4f",
+      "hash_seed": "0"
+    }
+  ],
+  "validation": {
+    "observations": 500,
+    "trajectory_steps": 512,
+    "bit_exact": true,
+    "observation_mutation": false,
+    "model_outputs_equal": true,
+    "abba": [
+      {
+        "backend": "python",
+        "seconds": 0.606631800008472
+      },
+      {
+        "backend": "native",
+        "seconds": 0.42236660001799464
+      },
+      {
+        "backend": "native",
+        "seconds": 0.40521920000901446
+      },
+      {
+        "backend": "python",
+        "seconds": 0.616920200001914
+      }
+    ]
+  }
+}

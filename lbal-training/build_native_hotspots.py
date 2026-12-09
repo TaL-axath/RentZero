@@ -31,7 +31,11 @@ def main():
         if result.num_errors:raise RuntimeError('Cython compilation failed: '+str(source))
         output=source.parent/(name+sysconfig.get_config_var('EXT_SUFFIX'))
         cmd=[str(zig),'cc','-shared','-O3','-I'+sysconfig.get_path('include'),'-I'+np.get_include(),str(cfile)]
-        if os.name=='nt':cmd+=['-target','x86_64-windows-gnu',str(Path(sys.base_prefix)/'libs'/f'python{sys.version_info.major}{sys.version_info.minor}.lib')]
+        if os.name=='nt':
+            if sys.maxsize<=2**32:raise RuntimeError('Windows native build requires a 64-bit Python')
+            # CPython 3.11 Windows headers define MS_WIN64 only in the MSVC
+            # branch. Zig's GNU target needs the matching ABI flag explicitly.
+            cmd+=['-target','x86_64-windows-gnu','-DMS_WIN64',str(Path(sys.base_prefix)/'libs'/f'python{sys.version_info.major}{sys.version_info.minor}.lib')]
         else:cmd+=['-fPIC']
         cmd+=['-o',str(output)]
         subprocess.run(cmd,env=env,check=True)
