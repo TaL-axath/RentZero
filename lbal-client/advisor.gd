@@ -24,10 +24,16 @@ var overlay_layer = null
 var badges = []
 var hints_enabled = true
 var removal_open = false
+var choice_prompt_open = false
+var panel_hint = null
 var overlay_font = null
 var badge_font = null
 var service_process = -1
 var expected_sha = ""
+var controls_open = false
+var control_toggles = []
+var audit = null
+const EXTRA_OPERATION_ITEMS = ["oil_can","oil_can_essence","swapping_device","swapping_device_essence"]
 
 
 func _init():
@@ -58,6 +64,8 @@ func start():
 		get_root().add_child(main)
 		current_scene = main
 	make_panel()
+	audit = load(app_dir.plus_file("decision_recorder.gd")).new()
+	audit.setup(self)
 	request = HTTPRequest.new()
 	request.timeout = 4.0
 	get_root().add_child(request)
@@ -114,6 +122,7 @@ func make_panel():
 	body = VBoxContainer.new()
 	column.add_child(body)
 	var hint = Label.new()
+	panel_hint = hint
 	hint.add_font_override("font", font)
 	hint.text = "各符号移除概率 · 未重新归一化 · 可拖动"
 	hint.add_color_override("font_color", Color(0.65, 0.72, 0.78))
@@ -128,7 +137,7 @@ func make_panel():
 
 func toggle_panel():
 	hints_enabled = not hints_enabled
-	body.visible = hints_enabled and removal_open
+	body.visible = hints_enabled and (removal_open or choice_prompt_open or controls_open)
 	for badge in badges: badge.label.visible = hints_enabled
 	panel.rect_size = Vector2.ZERO
 
@@ -144,6 +153,8 @@ func clear_badges():
 		if is_instance_valid(badge.label): badge.label.queue_free()
 	badges.clear()
 	removal_open = false
+	choice_prompt_open = false
+	controls_open = false
 	body.hide()
 	panel.rect_size = Vector2.ZERO
 
@@ -184,21 +195,66 @@ func position_badges():
 		if badge.left: pos.x = origin.x-extent.x-8
 		label.rect_position = Vector2(clamp(pos.x,0,max(0,viewport_size.x-extent.x)),clamp(pos.y,0,max(0,viewport_size.y-extent.y)))
 
+func collect_prompt_icons(node, result, item):
+	if not live_node(node): return
+	if node is Control and node.get("type") != null and node.get("active") != null and node.has_method("press"):
+		var kind = str(node.type)
+		if kind == "hover_coin": kind = "coin"
+		var database = main.item_database if item else main.tile_database
+		if database.has(kind) and (node.type != "coin" or item): result.append(node)
+		return
+	for child in node.get_children(): collect_prompt_icons(child,result,item)
+
+func choice_nodes(pop):
+	if pop.emails.size() == 0: return []
+	var phase = pop.emails[0].type
+	if phase in ["add_tile", "add_item"]: return pop.cards
+	var result = []
+	if phase in ["add_tile_prompt", "add_item_prompt"]:
+		collect_prompt_icons(pop.label_text,result,phase == "add_item_prompt")
+	return result
+
+func choice_type(node):
+	if node.get("data") != null: return node.data.type
+	return "coin" if node.type == "hover_coin" else node.type
+
 func display_actions(data):
 	clear_badges()
 	var pop = main.get_node("Pop-up Sprite/Pop-up")
 	var menu = main.get_node("Menus").buttons_menu
+	var choices = choice_nodes(pop)
 	removal_open = pop.emails.size()>0 and pop.emails[0].type == "removal_token_prompt"
-	body.visible = hints_enabled and removal_open
+	choice_prompt_open = pop.emails.size()>0 and pop.emails[0].type in ["add_tile_prompt","add_item_prompt"]
+	controls_open = data.phase == "board_modify" or data.phase == "rent_due"
+	for row in data.actions:
+		if str(row.action).begins_with("toggle:") or str(row.action).begins_with("use:"): controls_open = true
+	body.visible = hints_enabled and (removal_open or choice_prompt_open or controls_open)
+	panel_hint.text = "候选按概率排序 · 可滚动 · 可拖动" if choice_prompt_open else "各符号移除概率 · 未重新归一化 · 可拖动"
+	if controls_open: panel_hint.text = "行列从左上角计数 · 概率未重新归一化 · 可拖动"
 	content.clear()
+	for index in data.get("unsupported_cards",[]):
+		if int(index) < choices.size(): add_badge(choices[int(index)],"模型不支持",true)
+	var spin_probability = 0.0
 	var removal_probability = 0.0
 	var first = true
 	for row in data.actions:
 		var action = str(row.action)
+		if controls_open:
+			if not action.begins_with("remove:"):
+				content.push_color(Color(0.66,0.94,0.57) if first else Color(0.88,0.91,0.95))
+				content.add_text(row.percent + "  " + row.label + "\n\n")
+				content.pop()
+		if choice_prompt_open:
+			content.push_color(Color(0.66,0.94,0.57) if first else Color(0.88,0.91,0.95))
+			content.add_text(row.percent + "  " + row.label + "\n\n")
+			content.pop()
+			first = false
+			continue
 		if action.begins_with("pick:"):
 			var index = int(action.split(":")[1])
-			if index < pop.cards.size(): add_badge(pop.cards[index],row.percent,true,first)
+			if index < choices.size(): add_badge(choices[index],row.percent,true,first)
 		elif action == "spin":
+			spin_probability = float(row.probability)
 			if not removal_open: add_badge(menu.spin_button,row.percent,false,first)
 		elif action in ["skip","reroll"]:
 			var argument = "skip" if action == "skip" else "reroll_pay"
@@ -215,8 +271,8 @@ func display_actions(data):
 	if data.phase == "spin" and not removal_open:
 		add_badge(menu.removal_button,"%.1f%%" % (100.0*removal_probability),false,false,true)
 	if removal_open:
-		content.add_text("不移除（旋转）：%.1f%%" % (100.0*(1.0-removal_probability)))
-	caption.text = "RentZero · u%d · %s" % [int(data.update),"移除建议" if removal_open else "策略概率 / F6"]
+		content.add_text("不移除（旋转）：%.1f%%" % (100.0*spin_probability))
+	caption.text = "RentZero · u%d · %s" % [int(data.update),"棋盘 / 物品操作" if controls_open else "多候选选择建议" if choice_prompt_open else "移除建议" if removal_open else "策略概率 / F6"]
 	panel.rect_size = Vector2.ZERO
 	position_badges()
 
@@ -246,6 +302,9 @@ func poll():
 		var drag_position = get_root().get_mouse_position() - drag_offset
 		panel.rect_position = Vector2(clamp(drag_position.x,0,max(0,get_root().size.x-panel.rect_size.x)),clamp(drag_position.y,0,max(0,get_root().size.y-32)))
 	position_badges()
+	if audit != null:
+		audit.tick()
+		if audit.write_error and caption.text.find("记录失败") < 0: caption.text += " · 记录失败"
 	elapsed += delta
 	if elapsed < 0.25: return false
 	elapsed = 0
@@ -255,6 +314,7 @@ func poll():
 		last_sent = ""
 		show_message("等待进入对局…" if snap.get("title", false) else "等待当前动画或界面完成…")
 		return false
+	if audit != null: audit.observe(snap)
 	current_json = to_json(snap)
 	if current_json != pending_json: show_message("状态已变化，等待重新计算…")
 	if in_flight or current_json == last_sent: return false
@@ -296,6 +356,7 @@ func response(result, code, _headers, bytes):
 		show_message(data.get("error", "当前界面无需模型建议。"))
 		return
 	display_actions(data)
+	if audit != null: audit.arm(parse_json(pending_json), data)
 
 func fields(node, keys):
 	var result = {}
@@ -303,7 +364,9 @@ func fields(node, keys):
 	return result
 
 func symbol_record(icon):
-	return fields(icon, ["type", "times_displayed", "times_coins_given", "permanent_bonus", "permanent_multiplier", "saved_value"])
+	var row = fields(icon, ["type", "times_displayed", "times_coins_given", "permanent_bonus", "permanent_multiplier", "saved_value"])
+	row["native_id"] = str(icon.get_instance_id())
+	return row
 
 func live_node(node):
 	return is_instance_valid(node) and node.is_inside_tree() and not node.is_queued_for_deletion()
@@ -328,15 +391,20 @@ func snapshot():
 	# Coins.update moves an already settled delta into the displayed balance.
 	# At an actionable draft, do not wait one animation tick per coin paid.
 	# Preserve all gameplay/effect and unsettled Coin Sum guards below.
-	var draft_ready = phase in ["add_tile", "add_item"] and pop.locked_in_position and pop.offset_y == pop.offset_top and pop.cards.size() > 0
-	for card in pop.cards:
+	var choices = choice_nodes(pop)
+	var board_kind = current_board_kind(pop)
+	var board_prompt = not board_kind.empty()
+	var icon_prompt = phase in ["add_tile_prompt", "add_item_prompt"]
+	var settled_popup = pop.locked_in_position or ((icon_prompt or board_prompt) and not pop.closed and pop.delay_timer <= 0 and pop.prompt_delay <= 0 and (board_prompt or choices.size()>0))
+	var draft_ready = phase in ["add_tile", "add_item", "add_tile_prompt", "add_item_prompt"] and settled_popup and pop.offset_y == pop.offset_top and choices.size() > 0
+	for card in choices:
 		if not live_node(card) or not card.active: draft_ready = false
-	var busy = reels.spinning or reels.effects_playing or reels.counting_symbols or reels.checking_effects or landlord.anim_time > 0
+	var busy = reels.spinning or reels.effects_playing or reels.counting_symbols or (reels.checking_effects and not board_prompt) or landlord.anim_time > 0
 	busy = busy or (coins.queued_increase != 0 and not draft_ready) or coin_sum.value != 0 or hp_sum.adding
 	var settled_coins = coins.coins + coins.queued_increase if draft_ready else coins.coins
-	if pop.emails.size() > 0 and (pop.offset_y != pop.offset_top or not pop.locked_in_position): busy = true
+	if pop.emails.size() > 0 and (pop.offset_y != pop.offset_top or not settled_popup): busy = true
 	if title or busy: return {"title":title, "busy":busy,"phase":pop.emails[0].type if pop.emails.size() else "spin","spinning":reels.spinning,"effects":reels.effects_playing,"counting":reels.counting_symbols,"checking":reels.checking_effects,"offset":pop.offset_y,"top":pop.offset_top,"locked":pop.locked_in_position}
-	if not phase in ["spin", "add_tile", "add_item", "removal_token_prompt"]: return waiting
+	if not phase in ["spin", "add_tile", "add_item", "add_tile_prompt", "add_item_prompt", "removal_token_prompt", "rent_due", "oil_can_prompt", "oil_can_essence_prompt", "swap_prompt_1", "swapping_device_essence_prompt"]: return waiting
 	var symbols = []
 	var names = {}
 	for reel in reels.reels:
@@ -365,23 +433,67 @@ func snapshot():
 		if not item.destroyed:
 			items.append({"type":item.type,"count":item.item_count,"saved_value":item.saved_value,"disabled":item.disabled,"destroy_counters":item.destroy_counters})
 			names[item.type] = tr(item.type)
+	var board = []
+	var board_items = []
+	var board_multipliers = []
+	if board_prompt:
+		for y in range(4):
+			for x in range(5):
+				if reels.displayed_icons.size() <= y or reels.displayed_icons[y].size() <= x: return waiting
+				var icon = reels.displayed_icons[y][x]
+				if not live_node(icon): return waiting
+				var index = null
+				for i in range(symbols.size()):
+					if symbols[i].get("native_id", "") == str(icon.get_instance_id()): index = i
+				board.append({"position":y*5+x,"inventory_index":index,"symbol":symbol_record(icon)})
+		board_items.append(board_kind)
+		for kind in EXTRA_OPERATION_ITEMS:
+			if EXTRA_OPERATION_ITEMS.find(kind) <= EXTRA_OPERATION_ITEMS.find(board_kind): continue
+			for item in items:
+				if item.type == kind and not item.disabled and not pop.sme_this_spin.has(kind): board_items.append(kind)
+		for item in items:
+			if item.type == "oil_can" and item.saved_value < 0: item.saved_value += main.item_database.oil_can.values[0]
+		if pop.respun_essence_reel >= 0:
+			var positions = []
+			for y in range(4): positions.append(y*5+int(pop.respun_essence_reel))
+			board_multipliers.append(["oil_can_essence",positions,main.item_database.oil_can_essence.values[1]])
+		for item in inventory.items:
+			if item.type == "swapping_device_essence" and item.symbol_trigger:
+				var positions = []
+				for icon in item.affected_symbols:
+					if live_node(icon): positions.append(int(icon.grid_position.y)*5+int(icon.grid_position.x))
+				board_multipliers.append(["swapping_device_essence",positions,item.values[2]])
 	var cards = []
-	if phase in ["add_tile", "add_item"]:
-		for card in pop.cards:
+	if phase in ["add_tile", "add_item", "add_tile_prompt", "add_item_prompt"]:
+		for card in choices:
 			if live_node(card):
-				cards.append({"type":card.data.type,"active":card.active})
-				names[card.data.type] = tr(card.data.type)
+				cards.append({"type":choice_type(card),"active":card.active})
+				names[choice_type(card)] = tr(choice_type(card))
 			else: return waiting
+	if phase in ["add_tile_prompt", "add_item_prompt"]:
+		var expected = pop.symbols_to_choose_from if phase == "add_tile_prompt" else pop.items_to_choose_from
+		if choices.size() != expected: return waiting
 	var buttons = []
 	for button in pop.buttons:
 		if live_node(button) and button.active and button.is_visible_in_tree() and button.call == "resolve_event" and button.args.size() == 1:
 			buttons.append(button.args[0])
 	var p = fields(pop,["current_floor","current_modded_floor","spins","times_rent_paid","rent_values","reroll_tokens","removal_tokens","essence_tokens","permanent_bonuses","destroyed_symbol_types","removed_symbol_types","forced_rarities","rarity_bonuses","symbols_to_choose_from","comfy_pillow_triggers","comfy_pillow_essence_triggers","reroll_cost","removal_cost","just_rerolled","hex_of_hoarding_trigger","endless_mode"])
-	return {"title":false,"busy":false,"phase":phase,"popup":p,"cards":cards,"buttons":buttons,"symbols":symbols,"items":items,"names":names,
+	return {"title":false,"busy":false,"phase":phase,"control_toggles":control_toggles.duplicate(),"board":board,"board_items":board_items,"board_multipliers":board_multipliers,"popup":p,"cards":cards,"buttons":buttons,"symbols":symbols,"items":items,"names":names,
 		"emails":pop.emails,"constraint":pop.emails[0].extra_values if pop.emails.size() else {},"coins":settled_coins,
 		"unlocked":stats.essences_unlocked,"bossfight":stats.bossfight_unlocked,
 		"boss":{"active":pop.doing_boss_fight,"hp":landlord.hp,"max_hp":landlord.max_hp,"fine_print":landlord.fine_print,"queued":landlord.queued_fine_print},
 		"boss_counter":landlord.fine_print_counter,"boss_available":landlord.possible_fine_print,"stolen_symbols":landlord.stolen_symbols,"stolen_items":landlord.stolen_items,
 		"destroyed_items":inventory.destroyed_items,"destroyed_item_types":inventory.destroyed_item_types,"total_peppers":inventory.total_peppers,
 		"recently_destroyed_items":inventory.recently_destroyed_items,"just_added_items":inventory.just_added_items,
+		"credit_end_items":inventory.item_types_at_end_of_spin,"credit_essence_bonus":inventory.has_just_destroyed_unmodded_item("credit_card_essence"),
 		"taken":main.group_database.symbols.taken,"passed":main.group_database.symbols.passed}
+
+
+func current_board_kind(pop):
+	if pop.emails.empty(): return ""
+	var email = pop.emails[0]
+	if email.type in ["oil_can_prompt", "oil_can_essence_prompt"]:
+		return "oil_can_essence" if str(email.get("text", "")).find("<icon_oil_can_essence>") >= 0 else "oil_can"
+	if email.type in ["swap_prompt_1", "swapping_device_essence_prompt"]:
+		return "swapping_device_essence" if str(email.get("text", "")).find("<icon_swapping_device_essence>") >= 0 else "swapping_device"
+	return ""

@@ -22,7 +22,7 @@ def main():
     encoder.economic_features=bool(blob['config']['model'].get('economic_dim'))
     encoder.array_only=True;encoder.direct_arrays=True
     model=PolicyValueNet(encoder,blob['config']['model']).eval();model.load_state_dict(blob['model'])
-    metadata=dict(update=blob['update'],sha256=digest,policy='fixed',device='cpu')
+    metadata=dict(update=blob['update'],sha256=digest,schema_sha256=encoder.fingerprint,model_config=blob['config']['model'],policy='fixed',device='cpu')
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
         def reply(self,data,status=200):
@@ -42,7 +42,7 @@ def main():
                 with torch.inference_mode():probs=model(tensor_batch(encoder,[state],'cpu'))['logits'][0].softmax(-1).tolist()
                 result=[dict(action=a,label=action_label(a,o,s['names']),probability=p,percent=f'{100*p:.1f}%') for a,p in zip(state['action_labels'],probs)]
                 result.sort(key=lambda r:r['probability'],reverse=True)
-                self.reply(dict(metadata,status='ready',phase=o['phase'],actions=result,latency_ms=round(1000*(time.perf_counter()-started),1)))
+                self.reply(dict(metadata,status='ready',phase=o['phase'],actions=result,unsupported_cards=[c['slot'] for c in o['cards'] if c.get('blocked_reason')=='extra_operation_not_supported'],latency_ms=round(1000*(time.perf_counter()-started),1)))
             except (ValueError,KeyError,TypeError) as error:self.reply(dict(metadata,status='unsupported',error=str(error),actions=[]))
             except Exception:
                 traceback.print_exc();self.reply(dict(metadata,status='error',error='状态处理失败，请查看服务日志',actions=[]),500)
