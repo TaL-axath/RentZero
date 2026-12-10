@@ -19,12 +19,17 @@ def finish_offers(e):
 
 def main():
     checks=[];encoder=StateEncoder()
-    assert SUPPORTED==set(DATA) and not EXCLUDED_ITEMS
+    assert SUPPORTED==set(DATA)
+    from pure_item_scope import EXTRA_OPERATION_ITEMS
+    assert not EXCLUDED_ITEMS
     for t in DATA:
         e=fresh();e.run.phase='choose_item';e.offer=dict(kind='items',cards=[t],constraint={})
+        if t in EXCLUDED_ITEMS:
+            assert 'pick:0' not in e.observe()['actions']
+            continue
         assert 'pick:0' in e.observe()['actions'];e.step('pick:0')
         assert any(i.type==t and not i.disabled for i in e.run.items)
-    checks.append('All 226 catalog items can be acquired, with no scope exclusions')
+    checks.append('All catalog items retain rule support; all board-operation items can be picked')
     e=fresh('pool_ball','popsicle','popsicle_essence','frozen_pizza_essence')
     assert [a for a in e.observe()['actions'] if a.startswith('toggle:')]==['toggle:0']
     old=e.run.items[0];e.step('toggle:0');assert e.run.items[0].disabled;e.step('toggle:0');assert e.run.items[0]==old

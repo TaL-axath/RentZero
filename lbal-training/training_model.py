@@ -118,6 +118,16 @@ class PolicyValueNet(nn.Module):
             nn.init.orthogonal_(head[-1].weight,gain=.01);nn.init.zeros_(head[-1].bias)
         for head in self.values:nn.init.zeros_(head[-1].weight);nn.init.zeros_(head[-1].bias)
         # Append the module so existing optimizer parameter IDs keep their order.
+        encoder.item_control_scope=config.get('item_control_scope')
+        self.pruned_disabled_column=None
+        if encoder.item_control_scope:
+            from pure_item_scope import SCOPE_VERSION, OMIT_ENABLED_STATE
+            if encoder.item_control_scope != SCOPE_VERSION:raise ValueError('Unknown item control scope')
+            self.pruned_disabled_column=FIELDS.index('disabled')
+            self.item_kind=encoder.kinds['item']
+            mask=torch.zeros(len(encoder.ids),dtype=torch.bool)
+            for t in OMIT_ENABLED_STATE:mask[encoder.ids['item:'+t]]=True
+            self.register_buffer('passive_enabled_ids',mask,persistent=False)
         self.toggle_kind=encoder.action_kinds.get('toggle',-1)
         self.toggle_gate=None
         if 'toggle_gate_prior' in config:
@@ -126,6 +136,15 @@ class PolicyValueNet(nn.Module):
             self.toggle_gate=nn.Linear(d,1)
             nn.init.zeros_(self.toggle_gate.weight)
             nn.init.constant_(self.toggle_gate.bias,math.log(prior/(1-prior)))
+
+        self.board_gate=None
+        self.board_kinds=(encoder.action_kinds['swap'],encoder.action_kinds['respin'])
+        if 'board_gate_prior' in config:
+            prior=float(config['board_gate_prior'])
+            if not 0<prior<1:raise ValueError('Invalid board gate prior')
+            self.board_gate=nn.Linear(d,1)
+            nn.init.zeros_(self.board_gate.weight)
+            nn.init.constant_(self.board_gate.bias,math.log(prior/(1-prior)))
 
         self.survival_aux=None
         if config.get('survival_aux',False):
@@ -136,6 +155,13 @@ class PolicyValueNet(nn.Module):
         b=batch;attrs=self.content(b['token_attributes'])*b['attribute_mask'].unsqueeze(-1)
         attrs=attrs.sum(2)/b['attribute_mask'].sum(2).clamp_min(1).unsqueeze(-1)
         x=self.content(b['token_ids'])+self.kind(b['token_kinds'])+attrs+self.numeric(torch.cat((b['token_values'],b['value_mask'].float()),-1))
+        if self.pruned_disabled_column is not None:
+            # Reconstruct the OLD constant enabled-state contribution from static
+            # item identity, without transmitting the redundant numeric field.
+            # This makes migration exactly preserve old logits and value estimates.
+            col=self.pruned_disabled_column
+            inferred=(b['token_kinds']==self.item_kind) & self.passive_enabled_ids[b['token_ids']] & ~b['value_mask'][:,:,col]
+            x=x+inferred.unsqueeze(-1)*self.numeric.weight[:,len(FIELDS)+col]
         x=x+self.binding(x)
         x=self.encoder(x,src_key_padding_mask=~b['token_mask'])
         pooled=(x*b['token_mask'].unsqueeze(-1)).sum(1)/b['token_mask'].sum(1).clamp_min(1).unsqueeze(-1)
@@ -152,6 +178,9 @@ class PolicyValueNet(nn.Module):
         logits=logits.masked_fill(~b['action_mask'],-1e9)
         if self.toggle_gate is not None:
             logits=toggle_policy_logits(logits,self.toggle_gate(g),b['action_kinds']==self.toggle_kind,b['action_mask'])
+        if self.board_gate is not None:
+            board=(b['action_kinds']==self.board_kinds[0]) | (b['action_kinds']==self.board_kinds[1])
+            logits=toggle_policy_logits(logits,self.board_gate(g),board,b['action_mask'])
         result=dict(logits=logits,values=torch.cat([head(g) for head in self.values],-1),rent=self.rent_aux(g).squeeze(-1),income=self.income_aux(g))
         if self.survival_aux is not None:result['survival']=self.survival_aux(g)
         return result

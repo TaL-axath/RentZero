@@ -147,7 +147,13 @@ class StateEncoder:
             fields={k:v for k,v in symbol.items() if k!='type'}
             symbol_refs.append(content('symbol','symbol',symbol['type'],order=index,removable=fine_print.removable(symbol['type']),**fields))
         item_refs=[]
-        for index,item in enumerate(obs['items']):item_refs.append(content('item','item',item['type'],order=index,**{k:v for k,v in item.items() if k!='type'}))
+        for index,item in enumerate(obs['items']):
+            fields={k:v for k,v in item.items() if k!='type'}
+            if getattr(self,'item_control_scope',None):
+                from pure_item_scope import OMIT_ENABLED_STATE
+                if item['type'] in OMIT_ENABLED_STATE and not item['disabled'] and not fine_print.has(17,item['type']):
+                    fields.pop('disabled',None)
+            item_refs.append(content('item','item',item['type'],order=index,**fields))
         board_refs={}
         for cell in c.get('board',[]):
             symbol=cell['symbol'];board_refs[cell['position']]=content('board_cell','symbol',symbol['type'],slot_index=cell['position'],order=cell['inventory_index'],**{k:v for k,v in symbol.items() if k!='type'})

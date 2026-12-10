@@ -159,7 +159,8 @@ class PureDecisionEnv:
         destroyed_before=len(run.persistent.get('destroyed_items',[]))
         if action.startswith('toggle:'):
             index=int(action.split(':')[1]);item=run.items[index]
-            run.items[index]=replace(item,disabled=not item.disabled)
+            run.items[index]=replace(item,disabled=not item.disabled,
+                saved_value=len(run.history['destroyed']) if item.type=='void_portal' and item.disabled else item.saved_value)
         elif action.startswith('use:'):
             from pure_controls import use_item
             use_item(self,int(action.split(':')[1]))

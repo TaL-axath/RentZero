@@ -9,6 +9,7 @@ from pure_items import CATALOG, DATA
 RARITIES=('common','uncommon','rare','very_rare')
 SYMBOL_CHANCES=((0,0,0),(.1,0,0),(.2,.01,0),(.25,.01,0),(.29,.015,.005),(.3,.015,.005),(.3,.015,.005))
 ITEM_CHANCES=((0,0,0),(0,0,0),(.1,0,0),(.2,.025,0),(.25,.025,0),(.3,.0375,.0125),(.375,.05,.015))
+from pure_item_scope import EXTRA_OPERATION_ITEMS
 EXCLUDED_ITEMS=set()
 
 

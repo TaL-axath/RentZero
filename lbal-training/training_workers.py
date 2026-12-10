@@ -40,12 +40,14 @@ class Actor:
             from native_hotspots import encoder
             self.encoder=encoder()
         self.curriculum_rng=random.Random(seed ^ 0x6A09E667)
+        self.encoder.item_control_scope=config.get('model',{}).get('item_control_scope')
         self.encoder.relation_features=bool(config.get('model',{}).get('relation_dim',0))
         self.encoder.economic_features=bool(config.get('model',{}).get('economic_dim',0))
         self.encoder.array_only=config.get('array_only_ipc',False)
         self.encoder.direct_arrays=config.get('direct_array_encoding',True)
     def reset(self,plan):
         self.control_toggles=set()
+        self.item_toggles=0;self.item_uses=0
         from exploration_states import maybe_restore
         if maybe_restore(self,plan):
             self._filter_controls()
@@ -56,7 +58,7 @@ class Actor:
         self.game_seed=self.config.get('environment_seed_offset',0)+self.rng.randrange(500_000_000)
         self.obs=self.env.reset(seed=self.game_seed,floor=floor,unlocked=True)
         self._filter_controls()
-        self.action_count=0;self.rerolls=0;self.removals=0;self.boss_seen=False
+        self.item_toggles=0;self.item_uses=0;self.action_count=0;self.rerolls=0;self.removals=0;self.boss_seen=False
         # The opening spin is mandatory and has no controllable decision.
         while not self.obs['terminal'] and len(self.obs['actions'])==1:
             self._step(self.obs['actions'][0])
@@ -66,20 +68,45 @@ class Actor:
         return dict({k:self.obs[k] for k in ('phase','floor','coins','rent','rent_paid','spins','spins_left')},
                     origin=self.episode_origin,boss_active=self.obs['boss']['active'],decision_kind=self.obs['decision_context']['offer_kind'] or 'spin_remove')
     def _filter_controls(self):
+        if self.config.get('model',{}).get('item_control_scope'):
+            from pure_item_scope import EXTRA_OPERATION_ITEMS,toggle_relevant
+            from pure_fine_print import FinePrint
+            rules=FinePrint(self.obs['boss']['fine_print'])
+            toggle_context=None
+            if self.config.get('state_item_toggle_mask'):
+                from pure_toggle_context import ToggleContext,VERSION,TARGETS,SPECIAL
+                if self.config['state_item_toggle_mask']!=VERSION:raise ValueError('Unknown state toggle scope')
+                if self.obs['phase']=='spin' and self.obs['decision_context']['offer_kind'] is None and any(not i['disabled'] and (i['type'] in TARGETS or i['type'] in SPECIAL) for i in self.obs['items']):toggle_context=ToggleContext(self.obs)
+            def allowed(action):
+                if action.startswith('use:'):
+                    item=self.obs['items'][int(action.split(':')[1])]
+                    if item['type']=='coffee' and self.obs['phase']=='rent_due' and self.obs['coins']>=self.obs['rent']:return False
+                if not action.startswith('toggle:'):return True
+                # Native Item._input/update only allow toggles with no email open.
+                # Rent rescue uses explicit prompt buttons, not toggling in drafts.
+                if self.obs['phase']!='spin' or self.obs['decision_context']['offer_kind'] is not None:return False
+                item=self.obs['items'][int(action.split(':')[1])]
+                if toggle_context is not None:return toggle_context.reason(item,taxed=rules.has(17,item['type'])) is None
+                return toggle_relevant(item['type'],disabled=item['disabled'],taxed=rules.has(17,item['type']))
+            self.obs['actions']=[a for a in self.obs['actions'] if allowed(a)]
         if self.config.get('disable_item_toggles',False):
             self.obs['actions']=[a for a in self.obs['actions'] if not a.startswith('toggle:')]
         elif self.config.get('canonical_item_toggles',True):
             self.obs['actions']=[a for a in self.obs['actions'] if not a.startswith('toggle:') or self.obs['items'][int(a.split(':')[1])]['type'] not in self.control_toggles]
 
     def _step(self,action):
+        if action not in self.obs['actions']:raise ValueError('Action excluded by policy scope or toggle canonicalization')
         if self.config.get('disable_item_toggles',False) and action.startswith('toggle:'):
             raise ValueError('Item toggle actions are disabled by sampler configuration')
         self.action_count+=1
         if self.action_count>self.config['max_episode_actions']:raise RuntimeError('Episode action cap exceeded; refusing to relabel truncation as failure')
         self.rerolls+=action=='reroll';self.removals+=action.startswith('remove:')
         before=self.obs
-        if action.startswith('toggle:'):self.control_toggles.add(before['items'][int(action.split(':')[1])]['type'])
+        if action.startswith('toggle:'):
+            self.item_toggles+=1
+            self.control_toggles.add(before['items'][int(action.split(':')[1])]['type'])
         else:self.control_toggles.clear()
+        self.item_uses+=action.startswith('use:')
         self.obs,*_=self.env.step(action,revision=before['revision'])
         # Canonicalize only the sampler: each item can change state once before
         # the next non-toggle decision. All final enabled/disabled subsets are
@@ -104,6 +131,7 @@ class Actor:
             if rent_event is None:rent_event=float(self.obs['won'])
             episode=dict(seed=self.game_seed,won=self.obs['won'],phase=self.obs['phase'],floor=self.obs['floor'],rent_paid=self.obs['rent_paid'],spins=self.obs['spins'],actions=self.action_count,boss_entered=self.boss_seen,
                          rent_gap=max(0,(self.obs['rent'] or 0)-self.obs['coins'])/max(1,self.obs['rent'] or 1),rerolls_used=self.rerolls,removals_used=self.removals,rerolls_left=self.obs['resources']['rerolls'],removals_left=self.obs['resources']['removals'])
+            episode.update(item_toggles=self.item_toggles,item_uses=self.item_uses)
             episode.update(origin=self.episode_origin,start_rent_paid=self.start_rent_paid,start_spins=self.start_spins,
                            curriculum_bucket=self.curriculum_bucket,future_seed=self.future_seed)
             next_state=self.reset(plan)
@@ -162,7 +190,11 @@ class VectorActors:
             from multiprocessing.connection import wait
             pending=dict(enumerate(self.connections));batches=[None]*len(pending)
             while pending:
-                ready=wait(list(pending.values()))
+                ready=wait(list(pending.values()),timeout=5.)
+                if not ready:
+                    dead=[self.processes[i].pid for i in pending if not self.processes[i].is_alive()]
+                    if dead:raise RuntimeError(f'Environment workers exited without a response: {dead}')
+                    continue
                 for i,connection in list(pending.items()):
                     if connection not in ready:continue
                     status,data=connection.recv()

@@ -1,0 +1,14 @@
+{
+  "update": 4400,
+  "steps": 54484992,
+  "wins": 261,
+  "episodes": 500,
+  "win_rate": 0.522,
+  "checkpoint_sha256": "f45a9a2a5e4fe99a70ad2327a1731242da5d89339de2a16a675ba38454383b6e",
+  "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
+  "parameters": 1432588,
+  "selection": "Best recorded F20 evaluation in original bounded GPU async run; not an unseen-seed test",
+  "contains_optimizer": true,
+  "kl_guard": "original per-minibatch",
+  "rolled_back_experiment_excluded": true
+}

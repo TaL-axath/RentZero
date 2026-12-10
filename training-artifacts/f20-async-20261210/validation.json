@@ -1,0 +1,25 @@
+{
+  "async_correctness": {
+    "passed": true,
+    "failure_propagated": true,
+    "samples": 64,
+    "sync_async_identical": true,
+    "learner_mutation_isolated": true,
+    "prefetch_bound_enforced": true,
+    "behavior_logp_kl": 0.0,
+    "mismatch_kl": 0.7182818055152893,
+    "gae_finite": true,
+    "cancellation_clean": true
+  },
+  "checkpoint_resume_updates": [
+    4401,
+    4402
+  ],
+  "checkpoint_optimizer_loaded": true,
+  "host_state_release_tested": true,
+  "survival_aux_async_smoke": true,
+  "control_rule_checks": 14,
+  "toggle_scope_checks": true,
+  "smoke_device": "cpu",
+  "production_gpu_run_continues": true
+}
