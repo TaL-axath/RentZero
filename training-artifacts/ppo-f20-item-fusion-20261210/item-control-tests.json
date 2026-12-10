@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "passive_economy_items": 58,
+  "native_no_toggle": 3,
+  "extra_operation_items": [
+    "oil_can",
+    "oil_can_essence",
+    "swapping_device",
+    "swapping_device_essence"
+  ],
+  "source_update": 5200,
+  "initial_total_toggle_probability": 0.0009999996982514858,
+  "conditional_policy_max_difference": 4.470348358154297e-07,
+  "native_parity": true,
+  "entropy_gate_gradients": [
+    6.899847448949004e-07,
+    6.899848585817381e-07,
+    6.899846312080626e-07
+  ],
+  "checks": [
+    "tax and no-toggle fine print",
+    "disabled passive recovery",
+    "canonical no cycles",
+    "manual rent rescue",
+    "unchanged ordinary policy and value",
+    "optimizer migration and backward",
+    "no excluded picks or replacement redraw"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "state": "waiting",
+  "purpose": "training",
+  "name": "ppo-f20-item-fusion-20261210",
+  "pid": 35624,
+  "started_at": "2026-12-10T15:21:09.611563+00:00",
+  "updated_at": "2026-12-10T15:21:34.372843+00:00",
+  "parameters": 1597968,
+  "hardware": {
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5080",
+    "torch": "2.11.0+cu128",
+    "cpu_count": 16
+  },
+  "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
+  "update": 5202,
+  "steps": 41107456,
+  "elapsed_seconds": 100274.86416939995,
+  "reward_weights": [
+    1.0,
+    0.0,
+    0.0
+  ],
+  "floors": [
+    20
+  ],
+  "rollout_step": 128,
+  "async_sampling": false,
+  "policy_lag": 0,
+  "epoch": 4,
+  "best_eval_win_rate": 0.504
+}

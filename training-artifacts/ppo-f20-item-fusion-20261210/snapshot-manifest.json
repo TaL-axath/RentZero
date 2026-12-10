@@ -1,0 +1,32 @@
+{
+  "run": "ppo-f20-item-fusion-20261210",
+  "weights": {
+    "latest.pt": {
+      "update": 5202,
+      "steps": 41107456,
+      "best_score": 0.504,
+      "bytes": 19296253,
+      "sha256": "fa0f68ded6b1f7225966e6c1534219a9b62d0c62c34c9d822fb6617c5772ea43",
+      "validation": "zip_crc_and_restricted_metadata"
+    },
+    "best.pt": {
+      "update": 5200,
+      "steps": 41099264,
+      "best_score": 0.504,
+      "bytes": 18218369,
+      "sha256": "5b9f4b0dd0018eeb79d8c2d095cfe34a2b5f07c2201e031f65731749a2ec8723",
+      "validation": "zip_crc_and_restricted_metadata"
+    }
+  },
+  "metric_file": "metrics.jsonl",
+  "metric_sha256_uncompressed": "603006848d4dc9e0b84817c0213f548803445b7c1a46fefd1db0ff3131224dd8",
+  "metric_lines": 45,
+  "latest_training": {
+    "update": 5202,
+    "steps": 41107456,
+    "policy_steps_per_second": 741.5602173526562,
+    "train_win_rate": 0.2413793103448276,
+    "mean_rent_paid": 9.827586206896552
+  },
+  "evaluation": []
+}

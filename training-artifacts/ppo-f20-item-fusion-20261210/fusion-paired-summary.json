@@ -1,0 +1,49 @@
+{
+  "episodes": 500,
+  "local": {
+    "update": 5200,
+    "wins": 248,
+    "win_rate": 0.496,
+    "wilson95": [
+      0.45237314911404547,
+      0.539687845609647
+    ],
+    "boss_entries": 293,
+    "boss_losses": 45,
+    "pre_boss_losses": 207,
+    "boss_win_rate": 0.8464163822525598,
+    "checkpoint_sha256": "8d9e578f07d5f33636c61d9d5cc00d4b6d1764a5c029ccd362f19e5aa87ae3c3",
+    "seconds": 324.0251638889313
+  },
+  "fusion": {
+    "update": 5200,
+    "wins": 244,
+    "win_rate": 0.488,
+    "wilson95": [
+      0.4444452370209479,
+      0.5317377471501294
+    ],
+    "boss_entries": 297,
+    "boss_losses": 53,
+    "pre_boss_losses": 203,
+    "boss_win_rate": 0.8215488215488216,
+    "checkpoint_sha256": "f8df338fd2f23c76096c4807f7dc82a8e2042cd6a68fce07609a2e3417b3b43e",
+    "seconds": 542.5589134693146
+  },
+  "paired": {
+    "both_win": 228,
+    "local_only": 20,
+    "fusion_only": 16,
+    "both_lose": 236
+  },
+  "fusion_minus_local": -0.008,
+  "paired_normal95": [
+    -0.031533089210206755,
+    0.015533089210206758
+  ],
+  "mcnemar_exact_two_sided_p": 0.617719317029696,
+  "seed_generator": 20261210500,
+  "seed_offset": 20000000000,
+  "environment_commit": "cd2daeca795c5c331cf4359c409ecaba5fb83932",
+  "note": "Fusion validation on previously evaluated paired seeds; no longer an untouched holdout for tuning. Greedy decisions, native hotspots disabled for both; no training or curriculum resets."
+}

@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "checks": [
+    "ordinary conditional ranking isolated from donor branch",
+    "critics unchanged by donor branch",
+    "item-operation branch receives policy gradients",
+    "legal use action supported"
+  ]
+}
