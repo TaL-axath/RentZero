@@ -151,6 +151,12 @@ class PolicyValueNet(nn.Module):
             self.survival_aux=mlp(d,2*d,3)
             nn.init.zeros_(self.survival_aux[-1].weight);nn.init.zeros_(self.survival_aux[-1].bias)
 
+        # Optional donor branch: never replace symbol/item drafts or removals.
+        self.item_operation_policy=None
+        self.item_operation_kinds=tuple(encoder.action_kinds[k] for k in ('toggle','use','swap','respin'))
+        if config.get('item_operation_policy',False):
+            self.item_operation_policy=mlp(4*d,2*d,1)
+
     def forward(self,batch):
         b=batch;attrs=self.content(b['token_attributes'])*b['attribute_mask'].unsqueeze(-1)
         attrs=attrs.sum(2)/b['attribute_mask'].sum(2).clamp_min(1).unsqueeze(-1)
@@ -175,6 +181,11 @@ class PolicyValueNet(nn.Module):
         z=torch.cat((g[:,None].expand(-1,a,-1),referenced('action_targets'),action,referenced('action_distributions')),-1)
         scores=torch.stack([head(z).squeeze(-1) for head in self.policy],-1)
         logits=scores.gather(-1,b['policy_head'][:,None,None].expand(-1,a,1)).squeeze(-1)
+        if self.item_operation_policy is not None:
+            operation=torch.zeros_like(b['action_mask'])
+            for kind in self.item_operation_kinds:operation |= b['action_kinds']==kind
+            operation &= b['policy_head'][:,None]==2
+            logits=torch.where(operation,self.item_operation_policy(z).squeeze(-1),logits)
         logits=logits.masked_fill(~b['action_mask'],-1e9)
         if self.toggle_gate is not None:
             logits=toggle_policy_logits(logits,self.toggle_gate(g),b['action_kinds']==self.toggle_kind,b['action_mask'])
