@@ -2,39 +2,39 @@
   "run": "ppo-f20-average50-20261211",
   "weights": {
     "latest.pt": {
-      "update": 5420,
-      "steps": 3604480,
-      "best_score": 0.5,
+      "update": 5540,
+      "steps": 5570560,
+      "best_score": 0.542,
       "bytes": 17301789,
-      "sha256": "ac866aa27f7b90c4ad85e4ca258833d4a3cd469faf06a756fc9420d9b0e53339",
+      "sha256": "122a562da27f48d18b399e0fe577d044c4d5157157cd50afe7b692cdd8e2a867",
       "validation": "zip_crc_and_restricted_metadata"
     },
     "best.pt": {
-      "update": 5200,
-      "steps": 0,
-      "best_score": 0.5,
-      "bytes": 5758755,
-      "sha256": "8217f5f48c64b4c2b86bb50bb7c59374a0358fcccca434041ebfbd549ae48cac",
+      "update": 5450,
+      "steps": 4096000,
+      "best_score": 0.542,
+      "bytes": 17290665,
+      "sha256": "71a350c8d531c1929f825cc15ea85ad5f2356d6c0643c5006c75c92857f5a1b6",
       "validation": "zip_crc_and_restricted_metadata"
     }
   },
   "metric_file": "metrics.jsonl",
-  "metric_sha256_uncompressed": "73a50ab404be677c96665e053c5dfd50274ce5e7f0d755b18a6ecd255582a02a",
-  "metric_lines": 24108,
+  "metric_sha256_uncompressed": "2f0dd19f7638ee902c8abe109a679a8301634930fbb5283c3788724b0aad6d8e",
+  "metric_lines": 37444,
   "latest_training": {
-    "update": 5425,
-    "steps": 3686400,
-    "policy_steps_per_second": 339.83673412755223,
-    "train_win_rate": 0.395,
-    "mean_rent_paid": 10.015
+    "update": 5549,
+    "steps": 5718016,
+    "policy_steps_per_second": 403.55951611812026,
+    "train_win_rate": 0.47,
+    "mean_rent_paid": 10.385
   },
   "evaluation": [
     {
-      "update": 5400,
+      "update": 5500,
       "floor": 20,
-      "wins": 250,
+      "wins": 265,
       "episodes": 500,
-      "win_rate": 0.5
+      "win_rate": 0.53
     }
   ]
 }
