@@ -1,0 +1,20 @@
+{
+  "local_update": 5200,
+  "donor_update": 4400,
+  "local_sha256": "8d9e578f07d5f33636c61d9d5cc00d4b6d1764a5c029ccd362f19e5aa87ae3c3",
+  "donor_sha256": "f45a9a2a5e4fe99a70ad2327a1731242da5d89339de2a16a675ba38454383b6e",
+  "transferred": [
+    "toggle_gate",
+    "board_gate",
+    "policy.2 -> item_operation_policy (toggle/use/swap/respin only, operation phase)"
+  ],
+  "ordinary_weights_preserved": true,
+  "optimizer_moments_remapped_by_name": true,
+  "donor_moments_imported": false,
+  "checked_states": 230,
+  "max_ordinary_probability_error": 1.8477439880371094e-06,
+  "max_value_error": 3.5762786865234375e-07,
+  "curriculum_old_fingerprint": "628494a255bd53d4b5fbc59c089d890657651ab98f6706df95aa332866dadf32",
+  "curriculum_new_fingerprint": "2a42f9b3f0382d001a735507999e63bafe4511a69f2a6492a0f09233bfff51be",
+  "curriculum_review": "Revalidated all reachable states; void_portal disabled-state rule excluded; normal rule changes reviewed; no bypass of loader hash checks."
+}
