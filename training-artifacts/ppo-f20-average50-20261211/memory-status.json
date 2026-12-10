@@ -1,7 +1,7 @@
 {
   "pid": 12972,
-  "time": 1796924128.0341856,
-  "available_commit_gib": 18.638221740722656,
-  "minimum_available_commit_gib": 18.288055419921875,
+  "time": 1796931262.1553042,
+  "available_commit_gib": 16.88616180419922,
+  "minimum_available_commit_gib": 13.390079498291016,
   "commit_limit_gib": 48.83982849121094
 }
