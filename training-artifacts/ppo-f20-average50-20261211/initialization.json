@@ -1,0 +1,28 @@
+{
+  "source": "F:\\python\\RentZero-training\\weight-average-20261211\\average-50.pt",
+  "source_sha256": "b173103d1bd27a5d2817f86e6aa14ebd124a9de1c40ca531c89fb9f5f99f1170",
+  "interpolation": {
+    "remote_fraction": 0.5,
+    "source_updates": [
+      5200,
+      4400
+    ],
+    "source_sha256": [
+      "8d9e578f07d5f33636c61d9d5cc00d4b6d1764a5c029ccd362f19e5aa87ae3c3",
+      "f45a9a2a5e4fe99a70ad2327a1731242da5d89339de2a16a675ba38454383b6e"
+    ],
+    "fixed_remote": [
+      "board_gate.weight",
+      "board_gate.bias"
+    ],
+    "dropped_nonpolicy_local": [
+      "survival_aux.0.weight",
+      "survival_aux.0.bias",
+      "survival_aux.2.weight",
+      "survival_aux.2.bias"
+    ],
+    "optimizer_included": false
+  },
+  "optimizer": "fresh",
+  "survival_aux": false
+}
