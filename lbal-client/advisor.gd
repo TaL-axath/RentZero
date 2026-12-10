@@ -79,7 +79,7 @@ func make_panel():
 	column.add_child(header)
 	caption = Label.new()
 	caption.add_font_override("font", font)
-	caption.text = "RentZero · 固定 u2466"
+	caption.text = "RentZero · 固定权重"
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	caption.mouse_filter = Control.MOUSE_FILTER_STOP
 	caption.connect("gui_input", self, "drag_header")
@@ -180,7 +180,7 @@ func response(result, code, _headers, bytes):
 		last_sent = ""
 		return
 	last_response = data
-	caption.text = "RentZero · 固定 u" + str(int(data.get("update", 2466)))
+	caption.text = "RentZero · 固定 u" + str(int(data.get("update", 0)))
 	if data.get("status") != "ready":
 		show_message(data.get("error", "当前界面无需模型建议。"))
 		return
@@ -219,11 +219,18 @@ func snapshot():
 	for node in [pop,reels,inventory,landlord,coins,title_node,options,coin_sum,hp_sum,stats]:
 		if not live_node(node): return waiting
 	var title = title_node.visible or options.visible
+	var phase = pop.emails[0].type if pop.emails.size() else "spin"
+	# Coins.update moves an already settled delta into the displayed balance.
+	# At an actionable draft, do not wait one animation tick per coin paid.
+	# Preserve all gameplay/effect and unsettled Coin Sum guards below.
+	var draft_ready = phase in ["add_tile", "add_item"] and pop.locked_in_position and pop.offset_y == pop.offset_top and pop.cards.size() > 0
+	for card in pop.cards:
+		if not live_node(card) or not card.active: draft_ready = false
 	var busy = reels.spinning or reels.effects_playing or reels.counting_symbols or reels.checking_effects or landlord.anim_time > 0
-	busy = busy or coins.queued_increase != 0 or coin_sum.value != 0 or hp_sum.adding
+	busy = busy or (coins.queued_increase != 0 and not draft_ready) or coin_sum.value != 0 or hp_sum.adding
+	var settled_coins = coins.coins + coins.queued_increase if draft_ready else coins.coins
 	if pop.emails.size() > 0 and (pop.offset_y != pop.offset_top or not pop.locked_in_position): busy = true
 	if title or busy: return {"title":title, "busy":busy,"phase":pop.emails[0].type if pop.emails.size() else "spin","spinning":reels.spinning,"effects":reels.effects_playing,"counting":reels.counting_symbols,"checking":reels.checking_effects,"offset":pop.offset_y,"top":pop.offset_top,"locked":pop.locked_in_position}
-	var phase = pop.emails[0].type if pop.emails.size() else "spin"
 	if not phase in ["spin", "add_tile", "add_item", "removal_token_prompt"]: return waiting
 	var symbols = []
 	var names = {}
@@ -266,7 +273,7 @@ func snapshot():
 			buttons.append(button.args[0])
 	var p = fields(pop,["current_floor","current_modded_floor","spins","times_rent_paid","rent_values","reroll_tokens","removal_tokens","essence_tokens","permanent_bonuses","destroyed_symbol_types","removed_symbol_types","forced_rarities","rarity_bonuses","symbols_to_choose_from","comfy_pillow_triggers","comfy_pillow_essence_triggers","reroll_cost","removal_cost","just_rerolled","hex_of_hoarding_trigger","endless_mode"])
 	return {"title":false,"busy":false,"phase":phase,"popup":p,"cards":cards,"buttons":buttons,"symbols":symbols,"items":items,"names":names,
-		"emails":pop.emails,"constraint":pop.emails[0].extra_values if pop.emails.size() else {},"coins":coins.coins,
+		"emails":pop.emails,"constraint":pop.emails[0].extra_values if pop.emails.size() else {},"coins":settled_coins,
 		"unlocked":stats.essences_unlocked,"bossfight":stats.bossfight_unlocked,
 		"boss":{"active":pop.doing_boss_fight,"hp":landlord.hp,"max_hp":landlord.max_hp,"fine_print":landlord.fine_print,"queued":landlord.queued_fine_print},
 		"boss_counter":landlord.fine_print_counter,"boss_available":landlord.possible_fine_print,"stolen_symbols":landlord.stolen_symbols,"stolen_items":landlord.stolen_items,
