@@ -26,7 +26,7 @@ def main():
     manifest = dict(update=checkpoint['update'], sha256=digest, automatic_updates=False,
                     source=str(args.checkpoint.resolve()))
     (target/'model/manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf8')
-    for name in ('advisor.gd','adapter.py','server.py','launch.ps1','launch.cmd','README.md'):
+    for name in ('advisor.gd','adapter.py','server.py','launch.ps1','launch.cmd','README.md','check_inline_ui.gd','check_draft_latency.gd','check_native_snapshot.gd'):
         shutil.copy2(source/name, target/name)
     for package in ('lbal-env','lbal-training'):
         destination = target/'runtime'/package
