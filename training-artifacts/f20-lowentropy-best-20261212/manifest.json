@@ -1,0 +1,36 @@
+{
+  "update": 6700,
+  "development_wins": 295,
+  "development_episodes": 500,
+  "development_win_rate": 0.59,
+  "independent_validation": null,
+  "sha256": "6371ef608d0356d2cb4c03dfb808dc2b9ee28ea51733d8d8c13363c164923c20",
+  "bytes": 17308101,
+  "steps": 92200960,
+  "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
+  "model": {
+    "width": 128,
+    "layers": 3,
+    "heads": 4,
+    "ff_width": 512,
+    "relation_dim": 44,
+    "relation_sha256": "6c5507e32edff5a36e7ae0419fc0434e1c2beb9ffa612effbeb502764cb5badc",
+    "economic_dim": 28,
+    "economic_sha256": "49788b26e5cfb294adafa3d5af577f7b49f46c71bf9bb24574c95d129395e215",
+    "toggle_gate_prior": 0.001,
+    "item_control_scope": "economic-item-controls-v1",
+    "board_gate_prior": 0.01
+  },
+  "parameters": 1432588,
+  "optimizer_included": true,
+  "validation": [
+    "zip_crc",
+    "torch_weights_only_metadata",
+    "repository_model_strict_load",
+    "repository_optimizer_load"
+  ],
+  "resume_budget": 10000,
+  "checkpoint_original_budget": 10000,
+  "publication_code_commit": "188f9d3",
+  "note": "Fixed development seed best, not fresh-seed validation; portable config omits local guard path."
+}
