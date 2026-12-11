@@ -2,11 +2,11 @@
   "run": "ppo-f20-average50-20261211",
   "weights": {
     "latest.pt": {
-      "update": 5840,
-      "steps": 10485760,
+      "update": 5960,
+      "steps": 12451840,
       "best_score": 0.542,
       "bytes": 17301789,
-      "sha256": "07785d8e20c0211b5ecfecedd3958c52d2f85feb01460eca144df6c25d19eabf",
+      "sha256": "f25e08865f6a5d088beb37695a7937a6ddd908d898ff86a3ab2c91d7435d3ba9",
       "validation": "zip_crc_and_restricted_metadata"
     },
     "best.pt": {
@@ -19,22 +19,22 @@
     }
   },
   "metric_file": "metrics.jsonl",
-  "metric_sha256_uncompressed": "e5bf56d963192cb8f78dad33b26eee3bc81998d2bfaf2c2521752ee5ce5f490d",
-  "metric_lines": 70975,
+  "metric_sha256_uncompressed": "a2544d9691d64a89d8711ad19a2c7bf4f6caa6a70662491b47babe57348c2377",
+  "metric_lines": 83688,
   "latest_training": {
-    "update": 5850,
-    "steps": 10649600,
-    "policy_steps_per_second": 340.23388878631715,
-    "train_win_rate": 0.455,
-    "mean_rent_paid": 10.48
+    "update": 5968,
+    "steps": 12582912,
+    "policy_steps_per_second": 342.13074387301907,
+    "train_win_rate": 0.425,
+    "mean_rent_paid": 10.24
   },
   "evaluation": [
     {
-      "update": 5800,
+      "update": 5950,
       "floor": 20,
-      "wins": 265,
+      "wins": 255,
       "episodes": 500,
-      "win_rate": 0.53
+      "win_rate": 0.51
     }
   ]
 }
