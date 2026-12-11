@@ -26,7 +26,10 @@ def run_data(root,name):
     heartbeat_age=None
     if status.get('updated_at'):
         heartbeat_age=max(0.,(datetime.now(timezone.utc)-datetime.fromisoformat(status['updated_at'])).total_seconds())
-    return dict(status=status,config=config,train=trains[-2500:],evaluation=evals[-1500:],heartbeat_age_seconds=heartbeat_age,episode_records=sum(r.get('type')=='episode' for r in rows))
+    guard_root=config.get('training_guard',{}).get('root')
+    guard=read_json(Path(guard_root)/'state.json',{}) if guard_root else {}
+    guard_progress=read_json(Path(guard_root)/'progress.json',{}) if guard_root else {}
+    return dict(guard=guard,guard_progress=guard_progress,status=status,config=config,train=trains[-2500:],evaluation=evals[-1500:],heartbeat_age_seconds=heartbeat_age,episode_records=sum(r.get('type')=='episode' for r in rows))
 
 def make_handler(root):
     class Handler(BaseHTTPRequestHandler):

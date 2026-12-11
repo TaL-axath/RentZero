@@ -366,6 +366,14 @@ def train(config,run_dir,resume=None,stop_at=None):
                 if config.get('save_eval_checkpoints',False):checkpoint(f'eval-u{update}.pt',update)
                 target=next((r for r in evaluations if r['floor']==20),evaluations[-1]);score=target['win_rate']
                 if score>best_score:best_score=score;checkpoint('best.pt',update)
+                if config.get('training_guard',{}).get('enabled'):
+                    from training_guard import on_evaluation
+                    request=on_evaluation(config,run_dir,update,score,checkpoint)
+                    if request:
+                        checkpoint('latest.pt',update)
+                        log(dict(type='guard_review_requested',update=update,request=request))
+                        heartbeat(state='review_pending',update=update,steps=steps,best_eval_win_rate=best_score,review_reason=request['reason'])
+                        return
                 if config.get('eval_min_win_rate') is not None and score<float(config['eval_min_win_rate']):
                     checkpoint('latest.pt',update)
                     heartbeat(state='stopped',update=update,steps=steps,best_eval_win_rate=best_score,
