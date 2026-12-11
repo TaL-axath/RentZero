@@ -1,10 +1,10 @@
 {
-  "state": "collecting",
+  "state": "learning",
   "purpose": "training",
   "name": "ppo-f20-average50-20261211",
   "pid": 10564,
   "started_at": "2026-12-11T01:28:21.937112+00:00",
-  "updated_at": "2026-12-11T07:41:40.018487+00:00",
+  "updated_at": "2026-12-11T09:42:40.777675+00:00",
   "parameters": 1432588,
   "hardware": {
     "device": "cuda",
@@ -13,9 +13,9 @@
     "cpu_count": 16
   },
   "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
-  "update": 5969,
-  "steps": 12582912,
-  "elapsed_seconds": 40804.24715030001,
+  "update": 6093,
+  "steps": 14630912,
+  "elapsed_seconds": 48059.26017680001,
   "reward_weights": [
     1.0,
     0.0,
@@ -24,12 +24,12 @@
   "floors": [
     20
   ],
-  "rollout_step": 231,
+  "rollout_step": 254,
   "async_sampling": true,
   "policy_lag": 1,
-  "epoch": 4,
+  "epoch": 1,
   "best_eval_win_rate": 0.542,
   "eval_floor": 20,
-  "eval_done": 498,
+  "eval_done": 499,
   "eval_total": 500
 }
