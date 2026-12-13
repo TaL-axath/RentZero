@@ -16,6 +16,7 @@ import torch
 from torch.nn import functional as F
 from training_model import StateEncoder,PolicyValueNet,tensor_batch
 from training_workers import VectorActors,Actor
+from layer_rates import split_rates,checkpoint_optimizer
 from training_arrays import token_count
 from training_rollout import state_entropy_coefficient
 from async_rollout import RolloutSampler,preflight_kl
@@ -178,6 +179,10 @@ def train(config,run_dir,resume=None,stop_at=None):
     torch.set_num_threads(config['cpu_threads']);torch.manual_seed(config['seed']);random.seed(config['seed'])
     torch.backends.cuda.matmul.allow_tf32=False
     model=PolicyValueNet(encoder,config['model']).to(device)
+    preference=None
+    if config.get('preference_replay'):
+        from preference_replay import PreferenceReplay
+        preference=PreferenceReplay(config['preference_replay'],encoder,device)
     optimizer=torch.optim.AdamW(model.parameters(),lr=config['learning_rate'],eps=config['adam_eps'],weight_decay=config['weight_decay'])
     start_update=1;steps=0;best_score=-1.;elapsed_prior=0.;restored_policy_version=0;restored_optimizer_steps=0
     if resume:
@@ -188,6 +193,7 @@ def train(config,run_dir,resume=None,stop_at=None):
         del blob
         if start_update>config['updates']:raise ValueError('Increase --updates beyond the resumed checkpoint update')
         # Resume starts new episodes, deliberately not an exact environment replay.
+    split_rates(model,optimizer,config)
     hardware=dict(device=str(device),gpu=torch.cuda.get_device_name(device) if device.type=='cuda' else None,torch=torch.__version__,cpu_count=os.cpu_count())
     atomic_json(run_dir/'config.json',config)
     parameter_count=sum(p.numel() for p in model.parameters())
@@ -204,7 +210,7 @@ def train(config,run_dir,resume=None,stop_at=None):
         row=dict(row,time=timestamp(),purpose=config['purpose'],economic_dim=config['model'].get('economic_dim',0),economic_sha256=config['model'].get('economic_sha256'))
         with (run_dir/'metrics.jsonl').open('a',encoding='utf8') as file:file.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n')
     def checkpoint(name,update):
-        blob=dict(model=model.state_dict(),optimizer=optimizer.state_dict(),config=config,schema_sha256=encoder.fingerprint,update=update,steps=steps,policy_version=policy_version,optimizer_steps_total=optimizer_steps_total,best_score=best_score,elapsed_seconds=elapsed_prior+time.perf_counter()-started)
+        blob=dict(model=model.state_dict(),optimizer=checkpoint_optimizer(model,optimizer,lr),config=config,schema_sha256=encoder.fingerprint,update=update,steps=steps,policy_version=policy_version,optimizer_steps_total=optimizer_steps_total,best_score=best_score,elapsed_seconds=elapsed_prior+time.perf_counter()-started)
         path=run_dir/name;temp=path.with_suffix('.tmp');torch.save(blob,temp);os.replace(temp,path)
     heartbeat()
     try:
@@ -219,7 +225,7 @@ def train(config,run_dir,resume=None,stop_at=None):
             entropy_coefficient=config['entropy_start']+(config['entropy_end']-config['entropy_start'])*progress
             for stage in config.get('entropy_schedule',[]):
                 if update>=stage['from_update']:entropy_coefficient=stage['coefficient']
-            for group in optimizer.param_groups:group['lr']=lr
+            for group in optimizer.param_groups:group['lr']=lr*group.get('rate_scale',1.)
             heartbeat(state='collecting',update=update,steps=steps,reward_weights=weights.tolist(),floors=plan['floors'])
             rollout_wait_started=time.perf_counter();discarded_samples=0;rejected_batches=0
             while True:
@@ -319,9 +325,13 @@ def train(config,run_dir,resume=None,stop_at=None):
                         entropy_bonus=item_control_entropy(out['logits'],b['action_kinds'],b['action_mask'],model.toggle_kind,y['entropy_coefficient'],
                             config.get('toggle_gate_entropy_coefficient',0.0001),config.get('toggle_conditional_entropy_coefficient',0.002),model.board_kinds if model.board_gate is not None else ())
                     loss=policy_loss+config['value_coefficient']*value_loss+config['rent_aux_coefficient']*rent_loss+config['income_aux_coefficient']*income_loss-entropy_bonus+config.get('survival_aux_coefficient',0.)*survival_loss
+                    if preference is not None:
+                        pref_loss=preference.loss(model,optimizer_steps_total)
+                        loss=loss+pref_loss
                     if not torch.isfinite(loss):raise FloatingPointError('Non-finite training loss')
                     optimizer.zero_grad(set_to_none=True);loss.backward();grad=torch.nn.utils.clip_grad_norm_(model.parameters(),config['max_grad_norm'],error_if_nonfinite=True);optimizer.step();optimizer_steps_total+=1
                     stats.append(dict(policy_loss=float(policy_loss.detach()),value_loss=float(value_loss.detach()),rent_aux_loss=float(rent_loss.detach()),income_aux_loss=float(income_loss.detach()),survival_aux_loss=float(survival_loss.detach()),entropy=float(entropy.detach()),approx_kl=float(kl.detach()),clip_fraction=float(((ratio-1).abs()>config['clip_ratio']).float().mean().detach()),grad_norm=float(grad)))
+                    if preference is not None:stats[-1]['preference_loss']=float(pref_loss.detach())
                 epochs_completed=epoch+1
                 if early:break
                 heartbeat(epoch=epoch+1)
@@ -340,6 +350,8 @@ def train(config,run_dir,resume=None,stop_at=None):
             record['rollout_digest']=hashlib.sha256(np.asarray(action_rows).tobytes()+np.asarray(reward_rows).tobytes()+np.asarray(done_rows).tobytes()).hexdigest()
             record['rollout_tokens']=sum(rollout_lengths)
             record['optimizer_steps']=len(stats)
+            if config.get('layer_lr_scales'):
+                record['layer_learning_rates']={g['rate_key']:g['lr'] for g in optimizer.param_groups}
             record['host_states_released']=host_states_released
             record['survival_label_fraction']=survival_mask.mean(axis=0).tolist()
             record.update(async_sampling=sampler.asynchronous,sampler_device=str(sampler.device),behavior_version=batch['behavior_version'],policy_version=policy_version,policy_lag=policy_lag,optimizer_lag=optimizer_lag,optimizer_steps_total=optimizer_steps_total,entry_kl=entry_kl,discarded_samples=discarded_samples,rejected_batches=rejected_batches,learning_skipped=not bool(stats),rollout_wait_seconds=rollout_wait_seconds,learning_seconds=time.perf_counter()-learning_started,snapshot_seconds=sampler.last_snapshot_seconds,end_to_end_samples_per_second=sample_count/record['update_seconds'])
@@ -405,14 +417,14 @@ def train(config,run_dir,resume=None,stop_at=None):
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--config',default=str(HERE/'configs/ppo_4060ti.json'));parser.add_argument('--run',default=None);parser.add_argument('--resume');parser.add_argument('--updates',type=int);parser.add_argument('--stop-at',type=int);args=parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--config',default=str(HERE/'configs/ppo_4060ti.json'));parser.add_argument('--run',default=None);parser.add_argument('--resume');parser.add_argument('--run-dir',type=Path);parser.add_argument('--updates',type=int);parser.add_argument('--stop-at',type=int);args=parser.parse_args()
     config=load_config(args.config)
     if args.updates is not None:config['updates']=args.updates
     if min(config['updates'],config['num_envs'],config['rollout_steps'],config['minibatch_size'])<1:raise ValueError('Positive training dimensions required')
     name=args.run or datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+config['name']
     if not name or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_' for c in name):raise ValueError('Run name must be an ASCII identifier')
     os.environ.setdefault('OMP_NUM_THREADS','1')
-    train(config,HERE/'runs'/name,args.resume,args.stop_at)
+    train(config,args.run_dir.resolve() if args.run_dir else HERE/'runs'/name,args.resume,args.stop_at)
 
 
 if __name__=='__main__':main()

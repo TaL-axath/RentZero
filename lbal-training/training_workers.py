@@ -94,6 +94,18 @@ class Actor:
         elif self.config.get('canonical_item_toggles',True):
             self.obs['actions']=[a for a in self.obs['actions'] if not a.startswith('toggle:') or self.obs['items'][int(a.split(':')[1])]['type'] not in self.control_toggles]
 
+        # Restrict legal draft actions only. Leave generated symbols and the
+        # environment intact. Forced all-banned offers need a legal fallback.
+        banned=self.config.get('no_mining')
+        if banned and self.obs['cards']:
+            excluded={f"pick:{c['slot']}" for c in self.obs['cards'] if c['type'] in banned}
+            kept=[a for a in self.obs['actions'] if a not in excluded]
+            if excluded and kept:
+                self.obs['actions']=kept
+                for card in self.obs['cards']:
+                    if card['selectable'] and card['type'] in banned:
+                        card.update(selectable=False,blocked_reason='excluded_by_training_scope')
+
     def _step(self,action):
         if action not in self.obs['actions']:raise ValueError('Action excluded by policy scope or toggle canonicalization')
         if self.config.get('disable_item_toggles',False) and action.startswith('toggle:'):
