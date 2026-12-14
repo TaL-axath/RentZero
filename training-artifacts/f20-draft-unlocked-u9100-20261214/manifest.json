@@ -4,26 +4,26 @@
   "floor": 20,
   "no_mining": false,
   "latest": {
-    "update": 9450,
-    "steps": 137211904,
-    "policy_version": 9440,
-    "optimizer_steps_total": 896057,
+    "update": 9910,
+    "steps": 144748544,
+    "policy_version": 9899,
+    "optimizer_steps_total": 949065,
     "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
     "file": "latest.pt",
-    "sha256": "920a6ea581d043df3cf6b9405dde2e3a08f284c258298bdbbf68c800d7ac4704"
+    "sha256": "c2fe22e2eb7ae11a8f3a92156ac7da5428158049847f7ca5f7454ea36c6ab180"
   },
   "best": {
-    "update": 9400,
-    "steps": 136392704,
-    "policy_version": 9391,
-    "optimizer_steps_total": 889897,
+    "update": 9800,
+    "steps": 142946304,
+    "policy_version": 9789,
+    "optimizer_steps_total": 936736,
     "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
     "file": "best-1000.pt",
-    "sha256": "5e08a1d5ee2a701eb98a1aed52f9f8a1983e9f9376d9b9ff45e78f911768f255",
+    "sha256": "786b16fd4b8b87ce5a4d297a4ad544c4aa46f697cbc4ed9a3ce0f626a92a4897",
     "episodes": 1000,
-    "wins": 514,
-    "win_rate": 0.514,
-    "checkpoint_sha256": "c32d7a20194b8e94c712b80687c6fd2c00a6566bde1cd0b61dcf5cb1fbcc0167"
+    "wins": 523,
+    "win_rate": 0.523,
+    "checkpoint_sha256": "0cea556ed7f28799ef4d30b08332c1751b9289818b4ec6dcaa07f5a0e8642573"
   },
   "evaluations": [
     {
@@ -88,8 +88,89 @@
       "boss_entry_rate": 0.614,
       "boss_win_rate": 0.8371335504885994,
       "checkpoint_sha256": "c32d7a20194b8e94c712b80687c6fd2c00a6566bde1cd0b61dcf5cb1fbcc0167"
+    },
+    {
+      "update": 9450,
+      "wins": 499,
+      "episodes": 1000,
+      "win_rate": 0.499,
+      "boss_entry_rate": 0.607,
+      "boss_win_rate": 0.8220757825370676,
+      "checkpoint_sha256": "33200ae4ee7555c94cafc56a059033e74227f249cda586fbef9a5dc46c7eef92"
+    },
+    {
+      "update": 9500,
+      "wins": 474,
+      "episodes": 1000,
+      "win_rate": 0.474,
+      "boss_entry_rate": 0.608,
+      "boss_win_rate": 0.7796052631578947,
+      "checkpoint_sha256": "220f2af9101dffb62787dd98e1f3dad4237dfba27c8fd48117963a3e7a4a0c9c"
+    },
+    {
+      "update": 9550,
+      "wins": 439,
+      "episodes": 1000,
+      "win_rate": 0.439,
+      "boss_entry_rate": 0.588,
+      "boss_win_rate": 0.7465986394557823,
+      "checkpoint_sha256": "c3b4dbd895fa49632c7fe9fff87c02f3cdb9abe6efbd42d420e0db6c1a75c245"
+    },
+    {
+      "update": 9600,
+      "wins": 491,
+      "episodes": 1000,
+      "win_rate": 0.491,
+      "boss_entry_rate": 0.612,
+      "boss_win_rate": 0.8022875816993464,
+      "checkpoint_sha256": "722c4d3f072d5abd454b1b12943374989f848e942327067a47473a7875aa4278"
+    },
+    {
+      "update": 9650,
+      "wins": 474,
+      "episodes": 1000,
+      "win_rate": 0.474,
+      "boss_entry_rate": 0.601,
+      "boss_win_rate": 0.7886855241264559,
+      "checkpoint_sha256": "7b952d2b32ffe4dbc1aac088e93618e6d4a7b50db54a2edd3f31733dde59b3c7"
+    },
+    {
+      "update": 9700,
+      "wins": 501,
+      "episodes": 1000,
+      "win_rate": 0.501,
+      "boss_entry_rate": 0.602,
+      "boss_win_rate": 0.8322259136212624,
+      "checkpoint_sha256": "890b3f3ed6190e2ed88c167e18982abebe79343b59ef62621263269c6d3c53bd"
+    },
+    {
+      "update": 9750,
+      "wins": 486,
+      "episodes": 1000,
+      "win_rate": 0.486,
+      "boss_entry_rate": 0.605,
+      "boss_win_rate": 0.8033057851239669,
+      "checkpoint_sha256": "c0df3656bbebde322952a9a37c77cf58b0623807844db1432d411e0aba7b2c7b"
+    },
+    {
+      "update": 9800,
+      "wins": 523,
+      "episodes": 1000,
+      "win_rate": 0.523,
+      "boss_entry_rate": 0.646,
+      "boss_win_rate": 0.8095975232198143,
+      "checkpoint_sha256": "0cea556ed7f28799ef4d30b08332c1751b9289818b4ec6dcaa07f5a0e8642573"
+    },
+    {
+      "update": 9850,
+      "wins": 507,
+      "episodes": 1000,
+      "win_rate": 0.507,
+      "boss_entry_rate": 0.615,
+      "boss_win_rate": 0.824390243902439,
+      "checkpoint_sha256": "fe4daa792b9ebdb9d0ff954b08c097057711c070d0bffbefb092d1f8ed8b0020"
     }
   ],
-  "config_sha256": "ffbc61e995327a7b7f53da0c8b1e0573ca9ad39211eb0cc14c3e5a19a98dd5de",
-  "logged_at": "2026-12-14T17:11:18.983939+00:00"
+  "config_sha256": "c12c0a888fc574541d1c35e7c6b577b4118870c28238f3e136a404f071552b53",
+  "logged_at": "2026-12-14T19:05:43.354472+00:00"
 }
