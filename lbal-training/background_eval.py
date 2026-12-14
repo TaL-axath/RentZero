@@ -79,7 +79,11 @@ def aggregate(parts,blob,digest):
         expected.add(cfg['eval_environment_seed_offset']+rng.randrange(500000000))
     if len(expected)!=n or expected!=set(seeds):raise ValueError('Seed coverage mismatch')
     wins=sum(e['won'] for e in episodes);entered=sum(e['boss_entered'] for e in episodes)
-    return dict(type='eval',floor=20,update=blob['update'],steps=blob['steps'],wins=wins,episodes=n,
+    extra={}
+    if cfg['model'].get('action_rent'):
+        from rent_audit import combine
+        extra['rent_audit']=combine(episodes)
+    return dict(**extra,type='eval',floor=20,update=blob['update'],steps=blob['steps'],wins=wins,episodes=n,
         checkpoint_sha256=digest,win_rate=wins/n,confidence95=wilson(wins,n),boss_entry_rate=entered/n,
         boss_win_rate=wins/entered if entered else None,mean_rent_paid=sum(e['rent_paid'] for e in episodes)/n,
         rent_survival=[sum(e['rent_paid']>=r for e in episodes)/n for r in range(1,13)],

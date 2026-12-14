@@ -53,6 +53,11 @@ def tensor_batch(encoder,states,device,*,compact_actions=False):
             a=action_count(state);extra[i,:a,:d]=state['economics'];extra[i,:a,d:]=state['economic_mask']
         result['economics']=torch.as_tensor(extra,device=device)
     elif any('economics' in s for s in states):raise ValueError('Mixed economic feature batches')
+    if 'budget' in states[0]:
+        from rent_features import FIELDS as BUDGET_FIELDS
+        arr=np.zeros((*raw['action_mask'].shape,len(BUDGET_FIELDS)),np.float32)
+        for i,s in enumerate(states):arr[i,:action_count(s)]=s['budget']
+        result['budget']=torch.as_tensor(arr,device=device)
     return result
 
 
@@ -198,7 +203,22 @@ class PolicyValueNet(nn.Module):
             from removal_policy import RemovalTiming
             self.removal_timing=RemovalTiming(d,encoder,config['removal_timing'])
 
-    def forward(self,batch,*,encoder_dtype=None,compact_attributes=False):
+        encoder.rent_budget=config.get('rent_budget')
+        self.budget_state=self.action_rent=None
+        if encoder.rent_budget:
+            from rent_features import GLOBAL,FIELDS as BUDGET_FIELDS,VERSION
+            if encoder.rent_budget!=VERSION:raise ValueError('Unsupported rent features')
+            self.budget_state=nn.Linear(len(GLOBAL),d,bias=False)
+            self.budget_action=nn.Linear(len(BUDGET_FIELDS),d,bias=False)
+            nn.init.zeros_(self.budget_state.weight)
+            nn.init.zeros_(self.budget_action.weight)
+        if config.get('action_rent'):
+            if config['action_rent']!='selected-v1' or not self.budget_state:raise ValueError('Unsupported action rent version')
+            self.action_rent=mlp(4*d+len(BUDGET_FIELDS),96,1)
+            nn.init.zeros_(self.action_rent[-1].weight)
+            nn.init.zeros_(self.action_rent[-1].bias)
+
+    def forward(self,batch,*,encoder_dtype=None,compact_attributes=False,predict_rent=False):
         b=batch
         if compact_attributes:
             # Avoid materializing [batch, tokens, attributes, width].
@@ -246,6 +266,9 @@ class PolicyValueNet(nn.Module):
         action=self.action(b['action_kinds'])+self.cost(b['action_values'])
         if self.relation_projection is not None:action=action+self.relation_projection(b['relations'])
         if self.economic_projection is not None:action=action+self.economic_projection(b['economics'])
+        if self.budget_state is not None:
+            g=g+self.budget_state(b['budget'][:,0,:self.budget_state.in_features])
+            action=action+self.budget_action(b['budget'])
         valid=b.get('valid_actions')
         if valid is not None and self.item_operation_policy is None:
             row=valid//a
@@ -278,5 +301,13 @@ class PolicyValueNet(nn.Module):
         if self.removal_timing is not None:
             logits=self.removal_timing(b,x,g,logits)
         result=dict(logits=logits,values=torch.cat([head(g) for head in self.values],-1),rent=self.rent_aux(g).squeeze(-1),income=self.income_aux(g))
+        if predict_rent and self.action_rent is not None:
+            # Learn a per-action correction to the current state forecast.
+            # No target or future information enters the policy.
+            compact=valid is not None and self.item_operation_policy is None
+            features=b['budget'].flatten(0,1)[valid] if compact else b['budget']
+            delta=self.action_rent(torch.cat((z,features),-1)).squeeze(-1)
+            if compact:delta=delta.new_zeros(n*a).scatter_(0,valid,delta).view(n,a)
+            result['action_rent']=(result['rent'].detach()[:,None]+delta).masked_fill(~b['action_mask'],-torch.inf)
         if self.survival_aux is not None:result['survival']=self.survival_aux(g)
         return result

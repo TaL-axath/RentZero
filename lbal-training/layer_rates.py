@@ -14,7 +14,7 @@ def split_rates(model, optimizer, config):
     groups={k:[] for k in ('base','added','heads')}
     for name,p in model.named_parameters():
         if name.startswith(('encoder.layers.3.','encoder.layers.4.')):key='added'
-        elif name.split('.')[0] in ('policy','values','rent_aux','income_aux','survival_aux','item_operation_policy','toggle_gate','board_gate','timing','timing_prior','timing_context','removal_timing'):key='heads'
+        elif name.split('.')[0] in ('policy','values','rent_aux','income_aux','survival_aux','item_operation_policy','toggle_gate','board_gate','timing','timing_prior','timing_context','removal_timing','budget_state','budget_action','action_rent'):key='heads'
         else:key='base'
         groups[key].append(p)
     if not all(groups.values()):raise ValueError('Incomplete learning rate groups')

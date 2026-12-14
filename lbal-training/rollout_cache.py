@@ -18,6 +18,7 @@ class RolloutCache:
         n=len(states);t=int(self.nt.sum());a=int(self.na.sum());k=int(self.nk.max())
         extra=sum(2*s.shape[1] for name in ('relations','economics') if (s:=states[0].get(name)) is not None)
         estimate=t*(16+5*len(FIELDS)+9*k)+a*(32+4*extra)+n*40
+        if 'budget' in states[0]:estimate+=a*states[0]['budget'].shape[1]*4
         self.timing=np.fromiter(('essence_context' in s for s in states),bool,count=n)
         if self.timing.any():estimate+=4*n*ESSENCE_DIM
         estimate+=sum(v.nbytes for v in (targets or {}).values())
@@ -41,6 +42,7 @@ class RolloutCache:
             for key in ('token_attributes','attribute_mask'):raw[key][offset:offset+nt,:nk]=x[key]
             offset+=nt
         raw['policy_head']=policy_heads(encoder,raw['token_attributes'][np.cumsum(self.nt)-self.nt])
+        if 'budget' in states[0]:raw['budget']=np.concatenate([s['budget'] for s in states])
         if self.timing.any():raw['essence_context']=essence_batch(states)
         for name,hashkey in [('relations','relation_sha256'),('economics','economic_sha256')]:
             if name in states[0]:

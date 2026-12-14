@@ -1,5 +1,19 @@
 # 幸运房东 PPO 训练与实时看板
 
+## 双分支移除与交租预测
+
+详见 [训练和评测说明](RENT_BUDGET.md)。以下命令从仓库已有的 u8850 生成独立的新架构断点，也可以把输入替换为其他采用 capacity-v1 的完整断点。旧断点直接续训会保留旧架构。
+
+```powershell
+$source = "training-artifacts/f20-depth5-unlocked-u8850-20261214/u8850.pt"
+python lbal-training/check_rent_budget.py $source
+python lbal-training/migrate_budget.py $source budget-start.pt budget-config.json
+python lbal-training/check_logical_ppo.py budget-start.pt
+python lbal-training/train.py --config budget-config.json --resume budget-start.pt --run f20-budget-local
+```
+
+迁移保留源断点的训练轮数上限、评测计划及优化器状态。跨设备训练时请检查输出配置里这些设置以及 GPU 显存预算。后台评测按实际选择的动作统计交租成功率、Brier 分数和分档校准误差。
+
 ## 本机吞吐优化（2026-12-08）
 
 Windows 长训建议使用 `python lbal-training/launch_training.py`，其参数与

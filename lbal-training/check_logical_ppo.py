@@ -21,7 +21,8 @@ def check(path):
         assert np.ptp([sum(map(len,g)) for g in groups])<=1
         if n==16384:assert len(groups)==64
     ck=torch.load(path,weights_only=True,map_location='cpu')
-    cfg=ck['config'];enc=StateEncoder()
+    # This fixture perturbs sampled log probabilities, not the full policy.
+    cfg=dict(ck['config'],native_hotspots=False,exact_action_kl=False);enc=StateEncoder()
     m=PolicyValueNet(enc,cfg['model'])
     m.load_state_dict(ck['model'])
     actor=Actor(9819,cfg);plan=dict(floors=[20],weights=[1])
@@ -40,11 +41,13 @@ def check(path):
            rent=rng.random(n),income=rng.random(n),survival=rng.random((n,3)),
            rent_mask=np.arange(n)>=41,income_mask=np.arange(n)<38,
            survival_mask=np.zeros((n,3),bool),entropy_coefficient=rng.random(n)*.01)
+    if cfg['model'].get('action_rent'):t['action_rent_mask']=np.arange(n)>=43
     t={k:v.astype(np.float32) if v.dtype==np.float64 else v for k,v in t.items()}
     a=np.arange(n);groups=[(a,),(a[:42],a[42:]),(a[:6],a[6:42],a[42:])]
     tau=torch.tensor([.1,.5,.9])
     opt=torch.optim.AdamW(m.parameters())
     opt.load_state_dict(ck['optimizer'])
+    for group in opt.param_groups:group.update(fused=False,foreach=False)
     base=None
     for parts in groups:
         model,optimizer=deepcopy((m,opt))

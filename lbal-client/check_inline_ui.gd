@@ -26,6 +26,8 @@ func capture(name):
 	for row in last_response.get("actions",[]): total += float(row.probability)
 	check(abs(total-1.0)<0.0001, name+": probability sum")
 	check(last_response.get("status", "") == "ready", name+": ready")
+	check(forecast_line.visible and forecast_line.text.find("本期交租") >= 0 and forecast_line.text.find("整局通关") >= 0,name+": state forecast")
+	check(last_response.get("estimates",{}).has("win"),name+": value")
 	var mapped = []
 	for badge in badges:
 		check(badge.label.mouse_filter == Control.MOUSE_FILTER_IGNORE, name+": pointer passthrough")
@@ -98,14 +100,14 @@ func run_test():
 		elif test_stage == 5 and phase == "removal_token_prompt" and last_response.get("phase") == "spin" and not in_flight:
 			capture("removal")
 			toggle_panel()
-			check(not body.visible,"F6 hide")
+			check(not body.visible and not forecast_line.visible,"F6 hide")
 			toggle_panel()
-			check(body.visible,"F6 restore")
+			check(body.visible and forecast_line.visible,"F6 restore")
 			var reels = main.get_node("Reels")
 			reels.checking_effects = true
 			elapsed = 1.0
 			poll()
-			check(badges.empty() and not body.visible,"Clear stale suggestions during effects")
+			check(badges.empty() and not body.visible and not forecast_line.visible,"Clear stale suggestions during effects")
 			reels.checking_effects = false
 			save_json("inline-check", {"passed":failures.empty(),"failures":failures,"evidence":evidence,"test_profile":OS.get_user_data_dir()})
 			quit(0 if failures.empty() else 2)

@@ -90,6 +90,12 @@ def auxiliary_targets(results):
     return rent.reshape(-1),rm.reshape(-1),income.reshape(-1),im.reshape(-1)
 
 
+def action_rent_mask(results,rent_mask):
+    # At the rent-12 transition the pre-action state is still a rent decision.
+    return rent_mask & np.fromiter((not r['boss_before'] and r['rent_before']<12
+                                    for step in results for r in step),dtype=bool)
+
+
 def minibatches(states,size,token_budget,rng,token_lengths=None):
     lengths=token_lengths if token_lengths is not None else [token_count(s) for s in states]
     indices=rng.permutation(len(lengths))
@@ -123,12 +129,17 @@ def evaluate(model,encoder,config,device,progress=None):
     from evaluation_selection import SymbolSelection,SelectionActor,board_report
     config=dict(config,state_curriculum=None)  # all promotion evaluations are full normal starts
     model.eval();reports=[]
+    forecast=bool(config['model'].get('action_rent'))
     for floor in config['eval_floors']:
         count=config['eval_episodes_per_floor'];next_id=0;active=[];episodes=[];selection=SymbolSelection()
         plan=dict(floors=[floor],weights=[1])
+        if forecast:
+            from rent_audit import Audit,combine
+            audits={}
         def add():
             nonlocal next_id
             actor=SelectionActor(config['eval_seed_base']+floor*10000+next_id,dict(config,environment_seed_offset=config.get('eval_environment_seed_offset',1_000_000_000)),selection);next_id+=1
+            if forecast:audits[actor]=Audit()
             active.append([actor,actor.reset(plan)['state']])
         eval_batch=config.get('eval_batch_size',8)
         compact=config.get('eval_compact',False)
@@ -137,11 +148,20 @@ def evaluate(model,encoder,config,device,progress=None):
         while active:
             with torch.no_grad():
                 batch=tensor_batch(encoder,[x[1] for x in active],device,compact_actions=compact)
-                out=model(batch,compact_attributes=True) if compact else model(batch)
-                indices=greedy_actions(model,out['logits'],batch).cpu().tolist()
+                if forecast:out=model(batch,compact_attributes=compact,predict_rent=True)
+                else:out=model(batch,compact_attributes=True) if compact else model(batch)
+                chosen=greedy_actions(model,out['logits'],batch)
+                indices=chosen.cpu().tolist()
+                if forecast:
+                    scores=torch.stack((out['rent'],out['action_rent'].gather(1,chosen[:,None]).flatten()),1).sigmoid().tolist()
             retained=[]
-            for (actor,state),index in zip(active,indices):
+            for j,((actor,state),index) in enumerate(zip(active,indices)):
+                if forecast and actor.obs['rent_paid']<12 and not actor.obs['boss']['active']:
+                    audits[actor].pending.append(scores[j])
                 row=actor.step(state['action_labels'][index],plan)
+                if forecast:
+                    if row['rent_event'] is not None:audits[actor].finish(row['rent_event'])
+                    if row['done']:row['episode']['rent_audit']=audits.pop(actor).totals
                 if row['done']:episodes.append(row['episode'])
                 else:retained.append([actor,row['state']])
             active=retained
@@ -152,6 +172,7 @@ def evaluate(model,encoder,config,device,progress=None):
         reports.append(dict(floor=floor,wins=wins,episodes=count,win_rate=wins/count,confidence95=wilson(wins,count),boss_entry_rate=entered/count,boss_win_rate=wins/entered if entered else None,mean_rent_paid=sum(e['rent_paid'] for e in episodes)/count,
                             rent_survival=[sum(e['rent_paid']>=r for e in episodes)/count for r in range(1,13)],seed_base=config['eval_seed_base'],environment_seed_offset=config.get('eval_environment_seed_offset',1_000_000_000),seeds=[e['seed'] for e in episodes],policy='greedy',unlocked=True,origin='normal'))
         reports[-1]['symbol_selection']=selection.report()
+        if forecast:reports[-1]['rent_audit']=combine(episodes)
         if config.get('board_specialist'):
             reports[-1].update(board_specialist=config['board_specialist'],board_by_item=board_report(episodes))
         if config['model'].get('removal_timing'):
@@ -352,6 +373,8 @@ def train(config,run_dir,resume=None,stop_at=None):
             from rollout_cache import RolloutCache
             cache_started=time.perf_counter();rollout_cache=None
             target_arrays=dict(actions=actions_np,logps=old_logps,advantages=advantages,returns=targets,rent=rent_y,rent_mask=rent_mask,income=income_y,income_mask=income_mask,survival=survival_y,survival_mask=survival_mask)
+            if config['model'].get('action_rent'):
+                target_arrays['action_rent_mask']=action_rent_mask(results,rent_mask)
             target_arrays['entropy_coefficient']=np.asarray(entropy_coefficients,dtype=np.float32)
             if config.get('exact_action_kl',False):
                 target_arrays['old_policy']=batch['old_policy']
@@ -403,6 +426,8 @@ def train(config,run_dir,resume=None,stop_at=None):
             if not stats and not sampler.asynchronous:raise RuntimeError('No optimizer step: check policy likelihood mismatch or KL threshold')
             if stats:policy_version+=1
             keys=['policy_loss','value_loss','rent_aux_loss','income_aux_loss','survival_aux_loss','entropy','approx_kl','clip_fraction','grad_norm']
+            if config['model'].get('action_rent'):
+                keys[-1:-1]=['action_rent_loss','action_rent_brier','state_rent_brier']
             if preference is not None:keys.append('preference_loss')
             averaged=dict(zip(keys,torch.stack(stats).double().mean(0).tolist(),strict=True)) if stats else dict.fromkeys(keys)
             if not stats:averaged['approx_kl']=entry_kl
@@ -423,6 +448,8 @@ def train(config,run_dir,resume=None,stop_at=None):
                 record['packed_encoder_fallback']=packed_reason or 'rollout cache unavailable'
             if config['model'].get('removal_timing'):
                 record.update(removal_timing=config['model']['removal_timing'],removal_by_size=batch['removal_by_size'])
+            if config['model'].get('action_rent'):
+                record['action_rent_label_fraction']=float(target_arrays['action_rent_mask'].mean())
             record['kl_mode']='full-action' if config.get('exact_action_kl',False) else 'sampled-action'
             record['old_policy_bytes']=target_arrays['old_policy'].nbytes if 'old_policy' in target_arrays else 0
             record.update(ppo_batching=batching,ppo_microbatches=pieces,ppo_samples_used=accepted,

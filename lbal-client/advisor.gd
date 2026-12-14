@@ -5,6 +5,7 @@ var request = null
 var panel = null
 var body = null
 var caption = null
+var forecast_line = null
 var content = null
 var elapsed = 0.0
 var in_flight = false
@@ -123,6 +124,12 @@ func make_panel():
 	fold.text = "F6 提示"
 	fold.connect("pressed", self, "toggle_panel")
 	header.add_child(fold)
+	forecast_line = Label.new()
+	forecast_line.add_font_override("font",font)
+	forecast_line.add_color_override("font_color",Color(0.65,0.85,1.0))
+	forecast_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	forecast_line.hide()
+	column.add_child(forecast_line)
 	body = VBoxContainer.new()
 	column.add_child(body)
 	var hint = Label.new()
@@ -142,6 +149,7 @@ func make_panel():
 func toggle_panel():
 	hints_enabled = not hints_enabled
 	body.visible = hints_enabled and (removal_open or choice_prompt_open or controls_open)
+	forecast_line.visible = hints_enabled and not forecast_line.text.empty()
 	for badge in badges: badge.label.visible = hints_enabled
 	panel.rect_size = Vector2.ZERO
 
@@ -153,6 +161,8 @@ func drag_header(event):
 		drag_offset = get_root().get_mouse_position() - panel.rect_position
 
 func clear_badges():
+	forecast_line.text = ""
+	forecast_line.hide()
 	for badge in badges:
 		if is_instance_valid(badge.label): badge.label.queue_free()
 	badges.clear()
@@ -197,6 +207,11 @@ func position_badges():
 		label.rect_size = extent
 		var pos = corner + Vector2(-extent.x-8,8) if badge.inside else Vector2(corner.x+8,transform.xform(target.rect_size/2).y-extent.y/2)
 		if badge.left: pos.x = origin.x-extent.x-8
+		if not badge.inside and not badge.left:
+			var right = Rect2(Vector2(clamp(pos.x,0,max(0,viewport_size.x-extent.x)),clamp(pos.y,0,max(0,viewport_size.y-extent.y))),extent)
+			var left_x = origin.x-extent.x-8
+			if left_x >= 0 and panel.get_global_rect().intersects(right) and not panel.get_global_rect().intersects(Rect2(Vector2(left_x,right.position.y),extent)):
+				pos.x = left_x
 		label.rect_position = Vector2(clamp(pos.x,0,max(0,viewport_size.x-extent.x)),clamp(pos.y,0,max(0,viewport_size.y-extent.y)))
 
 func collect_prompt_icons(node, result, item):
@@ -224,6 +239,11 @@ func choice_type(node):
 
 func display_actions(data):
 	clear_badges()
+	var estimates = data.get("estimates", {})
+	if estimates.has("win"):
+		var rent = "本期交租 ≈ %.1f%%   ·   " % (100.0*float(estimates.rent)) if estimates.has("rent") else ""
+		forecast_line.text = rent + "整局通关 ≈ %.1f%%" % (100.0*float(estimates.win))
+		forecast_line.visible = hints_enabled
 	var pop = main.get_node("Pop-up Sprite/Pop-up")
 	var menu = main.get_node("Menus").buttons_menu
 	var choices = choice_nodes(pop)
@@ -312,6 +332,9 @@ func poll():
 		viewport_size = size
 		badge_font.size = int(clamp(size.y/576.0*16.0,16,30))
 		if not panel_moved: panel.rect_position = Vector2(max(0,size.x-panel.rect_size.x-12),12)
+	# The initial waiting message can be wider than the live panel.
+	if not panel_moved and not body.visible:
+		panel.rect_position = Vector2(max(0,size.x-panel.rect_size.x-12),12)
 	var f6 = Input.is_key_pressed(KEY_F6)
 	if f6 and not f6_held: toggle_panel()
 	f6_held = f6

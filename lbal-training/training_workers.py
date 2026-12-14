@@ -30,6 +30,9 @@ def compact(encoder,obs):
         from candidate_economics import candidate_features as economic_features,FINGERPRINT as ECONOMIC_FINGERPRINT
         state['economics'],state['economic_mask']=getattr(encoder,'_native_economics',economic_features)(obs)
         state['economic_sha256']=ECONOMIC_FINGERPRINT
+    if getattr(encoder,'rent_budget',False):
+        from rent_features import budget
+        state['budget']=budget(obs)
     arrays=state['_arrays'] if direct else state_arrays(state);state['_arrays']=arrays
     if proposal is not None:
         state['action_labels']=labels
@@ -55,6 +58,7 @@ class Actor:
         self.encoder.item_control_scope=config.get('model',{}).get('item_control_scope')
         self.encoder.relation_features=bool(config.get('model',{}).get('relation_dim',0))
         self.encoder.economic_features=bool(config.get('model',{}).get('economic_dim',0))
+        self.encoder.rent_budget=config.get('model',{}).get('rent_budget')
         self.encoder.array_only=config.get('array_only_ipc',False)
         self.encoder.direct_arrays=config.get('direct_array_encoding',True)
         self.board_net=None

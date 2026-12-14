@@ -56,11 +56,15 @@ def logical_batches(lengths,size,budget,rng,*,packed_padded_limit=None):
 
 def normalizers(targets,parts):
     ids=np.concatenate(parts)
-    return tuple(max(1,int(targets[k+'_mask'][ids].sum())) for k in ('rent','income','survival'))
+    labels=['rent','income','survival']
+    if 'action_rent_mask' in targets:labels.append('action_rent')
+    return tuple(max(1,int(targets[k+'_mask'][ids].sum())) for k in labels)
 
 
 def backward_piece(model,b,y,config,taus,weight,denoms,dtype,compact,scale):
-    out=model(b,encoder_dtype=dtype,compact_attributes=compact)
+    forecast=bool(config['model'].get('action_rent')) if 'model' in config else False
+    extra={'predict_rent':True} if forecast else {}
+    out=model(b,encoder_dtype=dtype,compact_attributes=compact,**extra)
     distribution=torch.distributions.Categorical(logits=out['logits'],validate_args=False)
     log_ratio=distribution.log_prob(y['actions'])-y['logps']
     ratio=log_ratio.exp()
@@ -84,10 +88,21 @@ def backward_piece(model,b,y,config,taus,weight,denoms,dtype,compact,scale):
         bonus=bonus+timing_entropy_correction(out['logits'],distribution.probs,b,head,
             y['entropy_coefficient'],config['removal_gate_entropy_coefficient'])
     loss=weight*(policy+config['value_coefficient']*value-bonus)+config['rent_aux_coefficient']*rent+config['income_aux_coefficient']*income+config.get('survival_aux_coefficient',0.)*survival
+    if forecast:
+        mask=y['action_rent_mask']
+        den=denoms[3] if denoms is not None else mask.sum().clamp_min(1)
+        chosen=out['action_rent'].gather(1,y['actions'][:,None]).squeeze(1)
+        scores=torch.nn.functional.binary_cross_entropy_with_logits(chosen,y['rent'],reduction='none')
+        action_loss=(scores*mask).sum()/den
+        loss=loss+config['action_rent_coefficient']*action_loss
     (loss*scale).backward()
     with torch.no_grad():
         clipped=((ratio-1).abs()>clip).float().mean()
-        return torch.stack((weight*policy,weight*value,rent,income,survival,weight*h.mean(),weight*kl,weight*clipped,loss))
+        metrics=[weight*policy,weight*value,rent,income,survival,weight*h.mean(),weight*kl,weight*clipped]
+        if forecast:
+            metrics.extend([action_loss,*[((pred.sigmoid()-y['rent']).square()*mask).sum()/den
+                                         for pred in (chosen,out['rent'])]])
+        return torch.stack((*metrics,loss))
 
 
 def optimize_group(model,optimizer,parts,fetch,targets,config,taus,amp_dtype,compact,preference=None,step=0):

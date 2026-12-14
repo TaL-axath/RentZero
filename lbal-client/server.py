@@ -50,7 +50,7 @@ def serve_game(server, exe, pid):
 
 
 @torch.inference_mode()
-def advice(model,encoder,net,o,names):
+def advice(model,encoder,net,o,names,estimates=None):
     legal=o['actions']
     info={}
     if o['phase']=='board_modify' and net is not None:
@@ -72,7 +72,13 @@ def advice(model,encoder,net,o,names):
     else:
         state=compact(encoder,o)
         b=tensor_batch(encoder,[state],'cpu',compact_actions=True)
-        logits=model(b,compact_attributes=True)['logits']
+        out=model(b,compact_attributes=True)
+        logits=out['logits']
+        if estimates is not None:
+            # Value[0] regresses the undiscounted win return, it is not a logit.
+            estimates['win']=float(out['values'][0,0].clamp(0,1))
+            if o['rent_paid']<12 and not o['boss']['active'] and o.get('rent'):
+                estimates['rent']=float(out['rent'][0].sigmoid())
         preferred=state['action_labels'][greedy_actions(model,logits,b).item()]
         probs=dict(zip(state['action_labels'],logits[0].softmax(-1).tolist(),strict=True))
     # Preserve every legal action for the human decision audit. The only two
@@ -120,8 +126,9 @@ def main():
                 s=json.loads(self.rfile.read(size));o=observation(s)
                 if o is None:return self.reply(dict(metadata,status='waiting',actions=[]))
                 started=time.perf_counter()
-                result,info=advice(model,encoder,net,o,s['names'])
-                self.reply(dict(metadata,status='ready',phase=o['phase'],actions=result,board_advice=info,unsupported_cards=[c['slot'] for c in o['cards'] if c.get('blocked_reason')=='extra_operation_not_supported'],latency_ms=round(1000*(time.perf_counter()-started),1)))
+                estimates={}
+                result,info=advice(model,encoder,net,o,s['names'],estimates)
+                self.reply(dict(metadata,status='ready',phase=o['phase'],actions=result,estimates=estimates,board_advice=info,unsupported_cards=[c['slot'] for c in o['cards'] if c.get('blocked_reason')=='extra_operation_not_supported'],latency_ms=round(1000*(time.perf_counter()-started),1)))
             except (ValueError,KeyError,TypeError) as error:self.reply(dict(metadata,status='unsupported',error=str(error),actions=[]))
             except Exception:
                 traceback.print_exc();self.reply(dict(metadata,status='error',error='状态处理失败，请查看服务日志',actions=[]),500)

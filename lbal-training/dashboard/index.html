@@ -273,6 +273,20 @@ if(finite(t.effective_epochs)){
   ['触发早停的批次 KL',finite(t.rejected_kl)?t.rejected_kl.toFixed(5):'—'],
   ['梯度更新 / 计算批次',num(t.optimizer_steps)+' / '+num(t.ppo_microbatches)]);
 }
+if(c.model?.action_rent){
+ const scored=d.train.filter(r=>Number.isFinite(r.action_rent_brier)).slice(-50);
+ if(scored.length){
+  const mean=k=>scored.reduce((s,r)=>s+r[k],0)/scored.length;
+  diagnostics.push(['动作交租有效标签 · 近 '+scored.length+' 轮',pct(mean('action_rent_label_fraction'))],
+    ['训练 Brier · 动作 / 局面（低为好）',mean('action_rent_brier').toFixed(5)+' / '+mean('state_rent_brier').toFixed(5)]);
+ }
+ const audit=(d.expanded||[]).filter(r=>r.rent_audit).at(-1);
+ if(audit){
+  const a=audit.rent_audit;
+  diagnostics.push(['u'+audit.update+' 独评 Brier · 动作 / 局面',a.action_brier.toFixed(5)+' / '+a.state_brier.toFixed(5)],
+    ['已选动作交租校准误差 · 10 档',pct(a.ece,2)]);
+ }
+}
 if(c.model?.removal_timing){
  const version=c.model.removal_timing.version;
  const recent=d.train.filter(r=>r.removal_timing?.version===version).slice(-50);
