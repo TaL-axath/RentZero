@@ -13,6 +13,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-dir', type=Path, required=True)
     parser.add_argument('--native', action='store_true', help='Use locally built native hotspots')
+    parser.add_argument('--best', action='store_true', help='Start a new directory from the published best checkpoint')
     parser.add_argument('--workers', type=int)
     parser.add_argument('--updates', type=int)
     parser.add_argument('--smoke', action='store_true', help='Test one small CPU update in a new directory')
@@ -27,12 +28,14 @@ def main():
     if not path.exists():
         if out.exists() and any(out.iterdir()):
             parser.error('Output directory is not empty and has no latest.pt')
-        path = BUNDLE / 'latest.pt'
+        path = BUNDLE / ('best.pt' if args.best else 'latest.pt')
         meta = json.loads((BUNDLE / 'manifest.json').read_text(encoding='utf8'))
+        if args.best:
+            meta = meta['best']
         if hashlib.sha256(path.read_bytes()).hexdigest() != meta['sha256']:
             parser.error('Published checkpoint checksum mismatch')
-    elif args.smoke:
-        parser.error('Use a new directory for smoke testing')
+    elif args.smoke or args.best:
+        parser.error('Use a new directory for --smoke or --best')
     blob = torch.load(path, map_location='cpu', weights_only=True)
     cfg = blob['config'].copy()
     update = blob['update']

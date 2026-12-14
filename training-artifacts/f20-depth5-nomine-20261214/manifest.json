@@ -1,10 +1,18 @@
 {
-  "update": 6985,
-  "steps": 96808960,
-  "optimizer_steps_total": 466727,
-  "best_score": 0.316,
+  "update": 7840,
+  "steps": 110817280,
+  "optimizer_steps_total": 623376,
+  "best_score": 0.466,
   "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
-  "sha256": "3044042aaef17537de714f0c118ed1d9bbe13f5c483811bf3af01d018eb5d2df",
+  "sha256": "1ce58b1281fdb489862033d4dca351d37ae390b26301699195d7fcac761cef22",
+  "best": {
+    "update": 7700,
+    "steps": 108523520,
+    "optimizer_steps_total": 596442,
+    "best_score": 0.466,
+    "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
+    "sha256": "2038f45fc10bbb7253e96c6012f38a78952fc0246816065fb8a5798beec043e0"
+  },
   "evaluations": [
     {
       "update": 6725,
@@ -23,6 +31,60 @@
       "wins": 137,
       "episodes": 500,
       "win_rate": 0.274
+    },
+    {
+      "update": 7000,
+      "wins": 161,
+      "episodes": 500,
+      "win_rate": 0.322
+    },
+    {
+      "update": 7100,
+      "wins": 194,
+      "episodes": 500,
+      "win_rate": 0.388
+    },
+    {
+      "update": 7200,
+      "wins": 189,
+      "episodes": 500,
+      "win_rate": 0.378
+    },
+    {
+      "update": 7300,
+      "wins": 194,
+      "episodes": 500,
+      "win_rate": 0.388
+    },
+    {
+      "update": 7400,
+      "wins": 192,
+      "episodes": 500,
+      "win_rate": 0.384
+    },
+    {
+      "update": 7500,
+      "wins": 224,
+      "episodes": 500,
+      "win_rate": 0.448
+    },
+    {
+      "update": 7600,
+      "wins": 214,
+      "episodes": 500,
+      "win_rate": 0.428
+    },
+    {
+      "update": 7700,
+      "wins": 233,
+      "episodes": 500,
+      "win_rate": 0.466
+    },
+    {
+      "update": 7800,
+      "wins": 219,
+      "episodes": 500,
+      "win_rate": 0.438
     }
   ]
 }
