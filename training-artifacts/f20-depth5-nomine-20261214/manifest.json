@@ -1,10 +1,10 @@
 {
-  "update": 8125,
-  "steps": 115486720,
-  "optimizer_steps_total": 674865,
+  "update": 8395,
+  "steps": 119910400,
+  "optimizer_steps_total": 717408,
   "best_score": 0.466,
   "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
-  "sha256": "55802c9162c9c03e3b67964e56ff3e5379494758c47ee5cd078c0aa93af86e62",
+  "sha256": "826f0fe2ed00d0080c2b11ffd60d71ec0b3fa280bcbc9fed3efec58a8c7bcd7f",
   "best": {
     "update": 7700,
     "steps": 108523520,
@@ -103,6 +103,18 @@
       "wins": 181,
       "episodes": 500,
       "win_rate": 0.362
+    },
+    {
+      "update": 8200,
+      "wins": 223,
+      "episodes": 500,
+      "win_rate": 0.446
+    },
+    {
+      "update": 8300,
+      "wins": 228,
+      "episodes": 500,
+      "win_rate": 0.456
     }
   ]
 }
