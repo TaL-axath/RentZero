@@ -1,0 +1,95 @@
+{
+  "run": "f20-draft-unlocked-u9100-20261214",
+  "source_commit": "619a057ebb35999441b17958267e9922294cc44f",
+  "floor": 20,
+  "no_mining": false,
+  "latest": {
+    "update": 9450,
+    "steps": 137211904,
+    "policy_version": 9440,
+    "optimizer_steps_total": 896057,
+    "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
+    "file": "latest.pt",
+    "sha256": "920a6ea581d043df3cf6b9405dde2e3a08f284c258298bdbbf68c800d7ac4704"
+  },
+  "best": {
+    "update": 9400,
+    "steps": 136392704,
+    "policy_version": 9391,
+    "optimizer_steps_total": 889897,
+    "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
+    "file": "best-1000.pt",
+    "sha256": "5e08a1d5ee2a701eb98a1aed52f9f8a1983e9f9376d9b9ff45e78f911768f255",
+    "episodes": 1000,
+    "wins": 514,
+    "win_rate": 0.514,
+    "checkpoint_sha256": "c32d7a20194b8e94c712b80687c6fd2c00a6566bde1cd0b61dcf5cb1fbcc0167"
+  },
+  "evaluations": [
+    {
+      "update": 9100,
+      "wins": 345,
+      "episodes": 1000,
+      "win_rate": 0.345,
+      "boss_entry_rate": 0.426,
+      "boss_win_rate": 0.8098591549295775,
+      "checkpoint_sha256": "68c951f5593c503ae00a6f5f3863079e223bd7475564f3c22e581f3fac740c6a"
+    },
+    {
+      "update": 9150,
+      "wins": 458,
+      "episodes": 1000,
+      "win_rate": 0.458,
+      "boss_entry_rate": 0.548,
+      "boss_win_rate": 0.8357664233576643,
+      "checkpoint_sha256": "116c1299b072d935b7edddd5d1c80397182edc3669170afc359ac4e012e9d58a"
+    },
+    {
+      "update": 9200,
+      "wins": 462,
+      "episodes": 1000,
+      "win_rate": 0.462,
+      "boss_entry_rate": 0.566,
+      "boss_win_rate": 0.8162544169611308,
+      "checkpoint_sha256": "eeefca4ce98b7e70d3e9cc830764d8ae7e2cccc7f7c7f9b8fe0b73b5697102b6"
+    },
+    {
+      "update": 9250,
+      "wins": 505,
+      "episodes": 1000,
+      "win_rate": 0.505,
+      "boss_entry_rate": 0.597,
+      "boss_win_rate": 0.8458961474036851,
+      "checkpoint_sha256": "d6dd40ab15ca58f755b3ab3a5327db1519df6de2c378cb1bd6d1da86cdadbb63"
+    },
+    {
+      "update": 9300,
+      "wins": 478,
+      "episodes": 1000,
+      "win_rate": 0.478,
+      "boss_entry_rate": 0.59,
+      "boss_win_rate": 0.8101694915254237,
+      "checkpoint_sha256": "5b9e115d755c0e10fb685fb763f814f38ea84f103a2b67d5b16e380a1c136135"
+    },
+    {
+      "update": 9350,
+      "wins": 498,
+      "episodes": 1000,
+      "win_rate": 0.498,
+      "boss_entry_rate": 0.611,
+      "boss_win_rate": 0.8150572831423896,
+      "checkpoint_sha256": "277e6a3494dd5a2115dd240f6aef2bc125f6f1602211ac11dee49cc8190a1aee"
+    },
+    {
+      "update": 9400,
+      "wins": 514,
+      "episodes": 1000,
+      "win_rate": 0.514,
+      "boss_entry_rate": 0.614,
+      "boss_win_rate": 0.8371335504885994,
+      "checkpoint_sha256": "c32d7a20194b8e94c712b80687c6fd2c00a6566bde1cd0b61dcf5cb1fbcc0167"
+    }
+  ],
+  "config_sha256": "ffbc61e995327a7b7f53da0c8b1e0573ca9ad39211eb0cc14c3e5a19a98dd5de",
+  "logged_at": "2026-12-14T17:11:18.983939+00:00"
+}
