@@ -6,22 +6,37 @@ import numpy as np
 import torch
 from torch import nn
 import math
-from pure_encoding import StateEncoder,FIELDS
+from pure_encoding import StateEncoder,FIELDS,LEAN_STATE,STATE_PROFILES
 from training_arrays import state_arrays,token_count,action_count
+from training_arrays import policy_heads,essence_batch,ESSENCE_DIM
+
+CANDIDATE_SLOT_MODE='shared-middle-v1'
 
 
-def tensor_batch(encoder,states,device):
+def training_model_config(config):
+    """Resume legacy weights with the same tensor layout and lean observations."""
+    return dict(config,candidate_slot_mode=CANDIDATE_SLOT_MODE,state_profile=LEAN_STATE)
+
+
+def resume_compatible(saved,requested):
+    if saved==requested:return True
+    return (saved.get('candidate_slot_mode',CANDIDATE_SLOT_MODE)==CANDIDATE_SLOT_MODE
+            and saved.get('state_profile') in STATE_PROFILES
+            and training_model_config(saved)==requested)
+
+
+def tensor_batch(encoder,states,device,*,compact_actions=False):
     raw=numpy_batch(encoder,states);result={}
+    if compact_actions:
+        result['valid_actions']=torch.as_tensor(np.flatnonzero(raw['action_mask']),dtype=torch.long,device=device)
     integer={'token_ids','token_kinds','token_attributes','action_kinds','action_targets','action_distributions'}
     boolean={'attribute_mask','value_mask','token_mask','action_mask'}
     for key in integer|boolean|{'token_values','action_values'}:
         dtype=np.int64 if key in integer else np.bool_ if key in boolean else np.float32
         result[key]=torch.as_tensor(np.asarray(raw[key],dtype=dtype),device=device)
-    heads=[]
-    for state in states:
-        attrs=state['_arrays']['token_attributes'][0] if '_arrays' in state else state['tokens'][0]['attributes']
-        heads.append(1 if encoder.ids['phase:choose_item'] in attrs else 0 if encoder.ids['phase:choose_symbol'] in attrs else 2)
-    result['policy_head']=torch.tensor(heads,device=device)
+    result['policy_head']=torch.as_tensor(policy_heads(encoder,raw['token_attributes'][:,0]),device=device)
+    if any('essence_context' in s for s in states):
+        result['essence_context']=torch.as_tensor(essence_batch(states),device=device)
     if 'relations' in states[0]:
         from pure_relations import FEATURES,FINGERPRINT
         if any(s.get('relation_sha256')!=FINGERPRINT for s in states):raise ValueError('Relation schema mismatch')
@@ -90,6 +105,12 @@ def toggle_policy_logits(logits,gate,toggles,legal):
 class PolicyValueNet(nn.Module):
     def __init__(self,encoder,config):
         super().__init__();d=config['width']
+        mode=config.get('candidate_slot_mode')
+        if mode not in (None,CANDIDATE_SLOT_MODE):raise ValueError('Unknown candidate slot mode')
+        self.shared_candidate_slots=mode==CANDIDATE_SLOT_MODE
+        self.candidate_kind=encoder.kinds['candidate']
+        self.fixed_candidate_kind=encoder.kinds['fixed_candidate']
+        self.slot_column=FIELDS.index('slot_index')
         self.content=nn.Embedding(len(encoder.ids),d,padding_idx=0)
         self.kind=nn.Embedding(len(encoder.kinds),d,padding_idx=0)
         self.numeric=nn.Linear(2*len(FIELDS),d)
@@ -118,6 +139,8 @@ class PolicyValueNet(nn.Module):
             nn.init.orthogonal_(head[-1].weight,gain=.01);nn.init.zeros_(head[-1].bias)
         for head in self.values:nn.init.zeros_(head[-1].weight);nn.init.zeros_(head[-1].bias)
         # Append the module so existing optimizer parameter IDs keep their order.
+        encoder.state_profile=config.get('state_profile')
+        if encoder.state_profile not in STATE_PROFILES:raise ValueError('Unknown state profile')
         encoder.item_control_scope=config.get('item_control_scope')
         self.pruned_disabled_column=None
         if encoder.item_control_scope:
@@ -139,6 +162,8 @@ class PolicyValueNet(nn.Module):
 
         self.board_gate=None
         self.board_kinds=(encoder.action_kinds['swap'],encoder.action_kinds['respin'])
+        if config.get('board_controller') and ('board_gate_prior' in config or config['board_controller']!='board-delta-v1'):
+            raise ValueError('Expected one external board controller and no trainable board gate')
         if 'board_gate_prior' in config:
             prior=float(config['board_gate_prior'])
             if not 0<prior<1:raise ValueError('Invalid board gate prior')
@@ -156,11 +181,40 @@ class PolicyValueNet(nn.Module):
         self.item_operation_kinds=tuple(encoder.action_kinds[k] for k in ('toggle','use','swap','respin'))
         if config.get('item_operation_policy',False):
             self.item_operation_policy=mlp(4*d,2*d,1)
+        self.timing=None
+        if config.get('essence_timing'):
+            if config['essence_timing']!='gain-v1' or not config.get('board_controller'):
+                raise ValueError('Essence timing requires a frozen proposal network')
+            self.use_kind=encoder.action_kinds['use']
+            self.timing=mlp(d+ESSENCE_DIM,64,1)
+            self.timing_prior=nn.Linear(ESSENCE_DIM,1,bias=False)
+            self.timing_context=nn.Linear(ESSENCE_DIM,d,bias=False)
+            nn.init.zeros_(self.timing[-1].weight);nn.init.zeros_(self.timing[-1].bias)
+            nn.init.zeros_(self.timing_context.weight);nn.init.zeros_(self.timing_prior.weight)
+            # Warm-start greedy play at the specialist's zero-gain boundary.
+            with torch.no_grad():self.timing_prior.weight[0,2]=1.7
+        self.removal_timing=None
+        if config.get('removal_timing'):
+            from removal_policy import RemovalTiming
+            self.removal_timing=RemovalTiming(d,encoder,config['removal_timing'])
 
-    def forward(self,batch):
-        b=batch;attrs=self.content(b['token_attributes'])*b['attribute_mask'].unsqueeze(-1)
-        attrs=attrs.sum(2)/b['attribute_mask'].sum(2).clamp_min(1).unsqueeze(-1)
-        x=self.content(b['token_ids'])+self.kind(b['token_kinds'])+attrs+self.numeric(torch.cat((b['token_values'],b['value_mask'].float()),-1))
+    def forward(self,batch,*,encoder_dtype=None,compact_attributes=False):
+        b=batch
+        if compact_attributes:
+            # Avoid materializing [batch, tokens, attributes, width].
+            ids=b['token_attributes'].masked_fill(~b['attribute_mask'],0)
+            attrs=nn.functional.embedding_bag(ids.flatten(0,1),self.content.weight,
+                mode='sum',padding_idx=0).reshape(*ids.shape[:2],-1)
+        else:
+            attrs=(self.content(b['token_attributes'])*b['attribute_mask'].unsqueeze(-1)).sum(2)
+        attrs=attrs/b['attribute_mask'].sum(2).clamp_min(1).unsqueeze(-1)
+        numeric_input=torch.cat((b['token_values'],b['value_mask'].float()),-1)
+        if self.shared_candidate_slots:
+            # Normalize at the shared numeric encoder, after Python/native packing
+            # and cache lookup. Never edit cached inputs or action target indices.
+            cards=(b['token_kinds']==self.candidate_kind)|(b['token_kinds']==self.fixed_candidate_kind)
+            numeric_input[...,self.slot_column].masked_fill_(cards,math.log1p(1))
+        x=self.content(b['token_ids'])+self.kind(b['token_kinds'])+attrs+self.numeric(numeric_input)
         if self.pruned_disabled_column is not None:
             # Reconstruct the OLD constant enabled-state contribution from static
             # item identity, without transmitting the redundant numeric field.
@@ -169,18 +223,43 @@ class PolicyValueNet(nn.Module):
             inferred=(b['token_kinds']==self.item_kind) & self.passive_enabled_ids[b['token_ids']] & ~b['value_mask'][:,:,col]
             x=x+inferred.unsqueeze(-1)*self.numeric.weight[:,len(FIELDS)+col]
         x=x+self.binding(x)
-        x=self.encoder(x,src_key_padding_mask=~b['token_mask'])
+        if encoder_dtype is not None:
+            # Keep residuals, prediction heads and all PPO math in float32.
+            with torch.autocast('cuda',dtype=encoder_dtype):
+                if 'packed_layout' in b and encoder_dtype==torch.float16:
+                    from packed_encoder import encode
+                    x=encode(self.encoder,x,*b['packed_layout'])
+                else:
+                    x=self.encoder(x,src_key_padding_mask=~b['token_mask'])
+            x=x.float()
+        else:
+            x=self.encoder(x,src_key_padding_mask=~b['token_mask'])
         pooled=(x*b['token_mask'].unsqueeze(-1)).sum(1)/b['token_mask'].sum(1).clamp_min(1).unsqueeze(-1)
         g=self.global_mix(torch.cat((x[:,0],pooled),-1));n,a=b['action_targets'].shape;d=x.shape[-1]
+        context=b.get('essence_context')
+        if context is not None:
+            if self.timing is None:raise ValueError('Timing observation requires a timing checkpoint')
+            g=g+self.timing_context(context)
         def referenced(key):
             index=b[key];r=x.gather(1,index.clamp_min(0).unsqueeze(-1).expand(-1,-1,d))
             return r*(index>=0).unsqueeze(-1)
         action=self.action(b['action_kinds'])+self.cost(b['action_values'])
         if self.relation_projection is not None:action=action+self.relation_projection(b['relations'])
         if self.economic_projection is not None:action=action+self.economic_projection(b['economics'])
-        z=torch.cat((g[:,None].expand(-1,a,-1),referenced('action_targets'),action,referenced('action_distributions')),-1)
-        scores=torch.stack([head(z).squeeze(-1) for head in self.policy],-1)
-        logits=scores.gather(-1,b['policy_head'][:,None,None].expand(-1,a,1)).squeeze(-1)
+        valid=b.get('valid_actions')
+        if valid is not None and self.item_operation_policy is None:
+            row=valid//a
+            def selected(key):
+                idx=b[key].reshape(-1)[valid]
+                return x[row,idx.clamp_min(0)]*(idx>=0).unsqueeze(-1)
+            z=torch.cat((g[row],selected('action_targets'),action.flatten(0,1)[valid],selected('action_distributions')),-1)
+            scores=torch.stack([head(z).squeeze(-1) for head in self.policy],-1)
+            chosen=scores.gather(-1,b['policy_head'][row,None]).squeeze(-1)
+            logits=chosen.new_full((n*a,),-1e9).scatter_(0,valid,chosen).view(n,a)
+        else:
+            z=torch.cat((g[:,None].expand(-1,a,-1),referenced('action_targets'),action,referenced('action_distributions')),-1)
+            scores=torch.stack([head(z).squeeze(-1) for head in self.policy],-1)
+            logits=scores.gather(-1,b['policy_head'][:,None,None].expand(-1,a,1)).squeeze(-1)
         if self.item_operation_policy is not None:
             operation=torch.zeros_like(b['action_mask'])
             for kind in self.item_operation_kinds:operation |= b['action_kinds']==kind
@@ -192,6 +271,12 @@ class PolicyValueNet(nn.Module):
         if self.board_gate is not None:
             board=(b['action_kinds']==self.board_kinds[0]) | (b['action_kinds']==self.board_kinds[1])
             logits=toggle_policy_logits(logits,self.board_gate(g),board,b['action_mask'])
+        if context is not None:
+            active=(context[:,:2].sum(-1,keepdim=True)>0) & b['action_mask']
+            spend=self.timing_prior(context)+self.timing(torch.cat((g,context),-1))
+            logits=torch.where(active,torch.where(b['action_kinds']==self.use_kind,spend,0.),logits)
+        if self.removal_timing is not None:
+            logits=self.removal_timing(b,x,g,logits)
         result=dict(logits=logits,values=torch.cat([head(g) for head in self.values],-1),rent=self.rent_aux(g).squeeze(-1),income=self.income_aux(g))
         if self.survival_aux is not None:result['survival']=self.survival_aux(g)
         return result

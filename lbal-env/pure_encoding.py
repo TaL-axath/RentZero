@@ -65,6 +65,56 @@ def make_schema(previous=None):
                 notes=['No RNG state, seed, future draws or rollout outcomes.','Order is retained for inventory, items and event queues.','Counts are explicit; padding is never truncation.'])
 
 
+LEAN_STATE_V1='lean-f20-v1'
+LEAN_STATE='lean-f20-v2'
+STATE_PROFILES=(None,LEAN_STATE_V1,LEAN_STATE)
+
+# Match the counters read by the spin ledger. Do not mutate the rule state.
+from pure_generation import CYCLIC
+DISPLAY_TIMERS=frozenset(CYCLIC | {
+    'coal','golem','frozen_fossil','present','dud','wine','rabbit','thief','gambler',
+    *(f'matryoshka_doll_{i}' for i in range(1,5))})
+PAYOUT_TIMERS=frozenset({'bubble','spirit','bar_of_soap','mine'})
+
+
+def symbol_fields(symbol,trim):
+    fields=symbol.copy()
+    t=fields.pop('type')
+    if trim:
+        if t not in DISPLAY_TIMERS:fields.pop('times_displayed',None)
+        if t not in PAYOUT_TIMERS:fields.pop('times_coins_given',None)
+    return fields
+
+
+def distribution_groups(distributions,merge):
+    # At most three tables. Compare full distributions, including the joint
+    # counts, pool sizes and every draw, without rounding any probabilities.
+    groups=[]
+    for tag,dist in distributions.items():
+        if tag=='pools':continue
+        if merge:
+            for tags,previous in groups:
+                if dist==previous:
+                    tags.append(tag)
+                    break
+            else:
+                groups.append(([tag],dist))
+        else:
+            groups.append(([tag],dist))
+    return groups
+
+
+def need_passed_pool(obs):
+    # Include history before taking the item, while held, and after consumption
+    # until all its outstanding draft panels have resolved.
+    ctx=obs['decision_context']
+    return (any(it['type'] in ('symbol_bomb_quantum','symbol_bomb_quantum_essence') for it in obs['items'])
+            or any(card['type'] in ('symbol_bomb_quantum','symbol_bomb_quantum_essence') for card in obs['cards'])
+            or ctx['offer_constraint'].get('forced_group')=='passed'
+            or any(c.get('forced_group')=='passed' or any(t in ('symbol_bomb_quantum','symbol_bomb_quantum_essence') for t in c.get('fixed_cards',()))
+                   for _,c in ctx['pending_choices']))
+
+
 class StateEncoder:
     def __init__(self,schema_path=SCHEMA_PATH):
         self.schema=json.loads(Path(schema_path).read_text(encoding='utf8'))
@@ -89,6 +139,10 @@ class StateEncoder:
                 self._content_templates[namespace,name]=(values,mask,tuple('group:'+g for g in row['groups']))
 
     def encode(self,obs,*,array_output=False):
+        profile=getattr(self,'state_profile',None)
+        if profile not in STATE_PROFILES:raise ValueError('Unsupported state profile')
+        lean=profile is not None
+        trim=profile==LEAN_STATE
         direct=None
         if array_output:
             import numpy as np
@@ -144,8 +198,8 @@ class StateEncoder:
         from pure_fine_print import FinePrint
         fine_print=FinePrint(obs['boss']['fine_print'])
         for index,symbol in enumerate(obs['symbols']):
-            fields={k:v for k,v in symbol.items() if k!='type'}
-            symbol_refs.append(content('symbol','symbol',symbol['type'],order=index,removable=fine_print.removable(symbol['type']),**fields))
+            fields=symbol_fields(symbol,trim)
+            symbol_refs.append(content('symbol','symbol',symbol['type'],order=None if lean else index,removable=fine_print.removable(symbol['type']),**fields))
         item_refs=[]
         for index,item in enumerate(obs['items']):
             fields={k:v for k,v in item.items() if k!='type'}
@@ -153,15 +207,17 @@ class StateEncoder:
                 from pure_item_scope import OMIT_ENABLED_STATE
                 if item['type'] in OMIT_ENABLED_STATE and not item['disabled'] and not fine_print.has(17,item['type']):
                     fields.pop('disabled',None)
-            item_refs.append(content('item','item',item['type'],order=index,**fields))
+            item_refs.append(content('item','item',item['type'],order=None if lean else index,**fields))
         board_refs={}
         for cell in c.get('board',[]):
-            symbol=cell['symbol'];board_refs[cell['position']]=content('board_cell','symbol',symbol['type'],slot_index=cell['position'],order=cell['inventory_index'],**{k:v for k,v in symbol.items() if k!='type'})
+            symbol=cell['symbol'];board_refs[cell['position']]=content('board_cell','symbol',symbol['type'],slot_index=cell['position'],order=None if lean else cell['inventory_index'],**symbol_fields(symbol,trim))
         for index,t in enumerate(c.get('board_items',[])):content('control_state','item',t,queue_index=index)
         for source,positions,multiplier in c.get('board_multipliers',[]):
             for pos in positions:content('control_state','item',source,slot_index=pos,multiplier=multiplier)
-        for t in c.get('just_added_items',[]):content('control_state','item',t,taken=True)
-        for t in c.get('credit_end_items',[]):content('control_state','item',t,disabled=False)
+        for t in c.get('just_added_items',[]):
+            if not lean or t in ('credit_card','credit_card_essence'):content('control_state','item',t,taken=True)
+        for t in c.get('credit_end_items',[]):
+            if not lean or t=='credit_card':content('control_state','item',t,disabled=False)
         if c.get('credit_essence_bonus'):content('control_state','item','credit_card_essence',destroyed_count=1)
         for key,t in [('pillow_rare','comfy_pillow'),('pillow_very_rare','comfy_pillow_essence')]:
             if c.get(key):content('control_state','item',t,count=c[key])
@@ -176,7 +232,11 @@ class StateEncoder:
                 preview=dict(permanent_bonus=symbol.permanent_bonus,permanent_multiplier=symbol.permanent_multiplier)
             candidate_refs[card['slot']]=content('candidate',namespace,card['type'],slot_index=card['slot'],selectable=card['selectable'],is_item=namespace=='item',**preview)
         destroyed=Counter(obs['history']['destroyed']);removed=Counter(obs['history']['removed'])
-        for t in sorted(set(destroyed)|set(removed)|set(c['taken'])|set(c['passed'])):
+        memory=set(destroyed)|set(removed)
+        reveal_history=not lean or need_passed_pool(obs)
+        if not trim or reveal_history:memory.update(c['taken'])
+        if reveal_history:memory.update(c['passed'])
+        for t in sorted(memory):
             content('symbol_memory','symbol',t,destroyed_count=destroyed[t],removed_count=removed[t],taken=t in c['taken'],passed=t in c['passed'])
         p=obs['persistent'];destroyed_items=Counter(p.get('destroyed_items',[]));destroyed_types=Counter(p.get('destroyed_types',[]))
         for t in sorted(set(destroyed_items)|set(destroyed_types)|set(c['recently_destroyed'])):
@@ -186,7 +246,7 @@ class StateEncoder:
             attrs=[]
             if 'type' in bonus:attrs.append('symbol:'+bonus['type'])
             if 'groups' in bonus:attrs.append('group:'+bonus['groups'])
-            emit('bonus',attrs=attrs,order=index,bonus=bonus.get('bonus'),multiplier=bonus.get('multiplier'))
+            emit('bonus',attrs=attrs,order=None if lean else index,bonus=bonus.get('bonus'),multiplier=bonus.get('multiplier'))
         # The engine has already sampled queued contracts, but the player has
         # not read their popup yet. Reveal only the inferable queue length.
         if obs['boss']['queued']:emit('contract_queued',count=len(obs['boss']['queued']))
@@ -194,8 +254,10 @@ class StateEncoder:
             for index,entry in enumerate(entries):
                 target=entry.get('dynamic_icon');attrs=[]
                 if target:attrs.append(('symbol:' if target in CATALOG['symbols'] else 'item:')+target)
-                emit(kind,'contract:'+str(entry['num']),attrs,order=index,**{f'rule_value_{i}':v for i,v in enumerate(CONTRACTS[str(entry['num'])]['values'])})
-        for index,num in enumerate(c['boss_available']):emit('contract_available','contract:'+str(num),order=index)
+                emit(kind,'contract:'+str(entry['num']),attrs,order=None if lean else index,**{f'rule_value_{i}':v for i,v in enumerate(CONTRACTS[str(entry['num'])]['values'])})
+        # The fixed contract catalog is part of the rules. Keep active contracts above.
+        if not lean:
+            for index,num in enumerate(c['boss_available']):emit('contract_available','contract:'+str(num),order=index)
         for namespace in ('symbol','item'):
             for index,t in enumerate(c['stolen_'+namespace+'s']):content('stolen_'+namespace,namespace,t,order=index)
         def constraint(kind,slot_kind,index,offer_kind,constraint,source=None):
@@ -217,13 +279,14 @@ class StateEncoder:
         for index,(kind,entry) in enumerate(c['pending_choices']):constraint('pending_choice','pending_slot',index,kind,entry)
         distributions=draft_features(obs);distribution_refs={}
         for r,pool in distributions['pools'].items():emit('pool_summary','rarity:'+r,count=len(pool))
-        for tag,distribution in distributions.items():
-            if tag=='pools':continue
-            distribution_refs[tag]=emit('draw_distribution',attrs=['distribution:'+tag],
+        for tags,distribution in distribution_groups(distributions,trim):
+            attrs=['distribution:'+tag for tag in tags]
+            ref=emit('draw_distribution',attrs=attrs,
                 **{'expected_'+r:distribution['expected_counts'][i] for i,r in enumerate(RARITIES)},
                 **{'at_least_'+r:distribution['at_least_one'][i] for i,r in enumerate(RARITIES)})
+            for tag in tags:distribution_refs[tag]=ref
             for slot,probabilities in enumerate(distribution['slot_probabilities']):
-                emit('draw_slot',attrs=['distribution:'+tag],slot_index=slot,**{'p_'+r:probabilities[i] for i,r in enumerate(RARITIES)})
+                emit('draw_slot',attrs=attrs,slot_index=None if trim else slot,**{'p_'+r:probabilities[i] for i,r in enumerate(RARITIES)})
         actions=[]
         for label in obs['actions']:
             kind,_,index=label.partition(':');target=0;second=-1

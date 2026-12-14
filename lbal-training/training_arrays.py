@@ -1,6 +1,18 @@
 """Contiguous arrays for immutable rollout states; no PyTorch in CPU workers."""
 import numpy as np
 
+ESSENCE_DIM=8
+
+def essence_batch(states):
+    rows=np.zeros((len(states),ESSENCE_DIM),np.float32)
+    for i,state in enumerate(states):
+        if 'essence_context' in state:rows[i]=state['essence_context']
+    return rows
+
+def policy_heads(encoder,attrs):
+    return np.where((attrs==encoder.ids['phase:choose_item']).any(1),1,
+                    np.where((attrs==encoder.ids['phase:choose_symbol']).any(1),0,2)).astype(np.int64,copy=False)
+
 def token_count(state):
     return len(state['_arrays']['token_ids']) if '_arrays' in state else len(state['tokens'])
 

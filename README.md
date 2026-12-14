@@ -1,5 +1,7 @@
 # RentZero · 租神
 
+**2026-12-14**　[五层解禁矿石 u8850、续训配置和客户端部署说明](training-artifacts/f20-depth5-unlocked-u8850-20261214/README.md) · [棋盘小网络](lbal-training/BOARD_SPECIALIST.md) · [PPO 分批和变长注意力](lbal-training/LOGICAL_PPO.md)。本机 u8850 在固定 F20 千局中通关 551 局。另一个设备的禁矿实验继续使用独立的 `f20-depth5-nomine-20261214` 目录。
+
 《幸运房东》（Luck be a Landlord）的纯 Python 规则环境、状态编码、PPO 训练与实时指标看板。
 
 训练环境不依赖 Steam、Godot、游戏安装目录、图形界面或网络。仓库不包含游戏程序、美术、音频或原生脚本；选定的训练检查点与评测记录位于 `training-artifacts/`。游戏名称与内容标识归其权利人所有；本项目非官方。规则目标版本为 v1.2.24，随机数流不要求与原游戏逐次一致。

@@ -1,3 +1,5 @@
 # Install the appropriate PyTorch CPU/CUDA build first; see README.md.
 numpy>=2.0,<3
 torch>=2.6,<3
+# Client service lifecycle on Windows
+psutil>=5.9

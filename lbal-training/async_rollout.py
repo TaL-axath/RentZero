@@ -91,21 +91,30 @@ class RolloutSampler:
 
 
 def preflight_kl(model,encoder,device,batch,config):
-    """Sampled behavior-to-learner KL estimate; existing per-minibatch guard remains."""
+    """Sample states for the entry guard, using the same KL mode as the learner."""
     states=batch['states'];n=len(states);limit=int(config.get('async_kl_samples',1024))
     if limit<=0:raise ValueError('async_kl_samples must be positive')
     indices=np.random.default_rng(config['seed']+batch['behavior_version']).choice(n,min(n,limit),replace=False)
+    # Only reorder the fixed entry sample. No gradient or optimizer step here.
+    from training_arrays import token_count
+    indices=indices[np.argsort([token_count(states[i]) for i in indices])]
+    compact=config.get('sampler_compact',False)
     actions=np.asarray(batch['action_rows']).reshape(-1);old=np.asarray(batch['logps']).reshape(-1)
     was_training=model.training;model.eval();total=0.;count=0
     try:
         with torch.no_grad():
             for start in range(0,len(indices),128):
-                ix=indices[start:start+128];b=tensor_batch(encoder,[states[i] for i in ix],device)
-                distribution=torch.distributions.Categorical(logits=model(b)['logits'])
-                new=distribution.log_prob(torch.as_tensor(actions[ix],device=device))
-                log_ratio=new-torch.as_tensor(old[ix],device=device)
-                kl=log_ratio.exp()-1-log_ratio
-                if not torch.isfinite(kl).all():raise FloatingPointError('Non-finite async policy likelihood ratio')
-                total+=float(kl.sum());count+=len(ix)
+                ix=indices[start:start+128];b=tensor_batch(encoder,[states[i] for i in ix],device,compact_actions=compact)
+                distribution=torch.distributions.Categorical(logits=model(b,compact_attributes=True)['logits'] if compact else model(b)['logits'],validate_args=False)
+                if config.get('exact_action_kl',False):
+                    from logical_ppo import action_kl
+                    kl=action_kl(torch.as_tensor(batch['old_policy'][ix],device=device),distribution.logits,b['action_mask'])
+                else:
+                    new=distribution.log_prob(torch.as_tensor(actions[ix],device=device))
+                    log_ratio=new-torch.as_tensor(old[ix],device=device)
+                    kl=log_ratio.exp()-1-log_ratio
+                total=total+kl.sum();count+=len(ix)
     finally:model.train(was_training)
-    return total/max(1,count)
+    result=float(total)/max(1,count)
+    if not np.isfinite(result):raise FloatingPointError('Non-finite async policy likelihood ratio')
+    return result

@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'lbal-env'))
 import multiprocessing as mp
+import pickle
 import random
 import traceback
 import numpy as np
@@ -12,6 +13,13 @@ from training_arrays import state_arrays
 
 
 def compact(encoder,obs):
+    proposal=obs.get('essence_proposal')
+    if proposal is not None:
+        # Encode only a binary item decision. Restore the executable action for env.step.
+        labels=obs['actions']
+        index,features=proposal
+        obs=dict(obs,actions=['board_skip',f'use:{index}'],
+                 decision_context=dict(obs['decision_context'],board=[],board_multipliers=[]))
     direct=getattr(encoder,'array_only',False) and getattr(encoder,'direct_arrays',True)
     state=encoder.encode(obs,array_output=direct);state.pop('draft_distributions')
     if getattr(encoder,'relation_features',False):
@@ -23,6 +31,9 @@ def compact(encoder,obs):
         state['economics'],state['economic_mask']=getattr(encoder,'_native_economics',economic_features)(obs)
         state['economic_sha256']=ECONOMIC_FINGERPRINT
     arrays=state['_arrays'] if direct else state_arrays(state);state['_arrays']=arrays
+    if proposal is not None:
+        state['action_labels']=labels
+        state['essence_context']=features
     if getattr(encoder,'array_only',False):
         state.pop('tokens',None);state.pop('actions',None)
         return state
@@ -40,16 +51,45 @@ class Actor:
             from native_hotspots import encoder
             self.encoder=encoder()
         self.curriculum_rng=random.Random(seed ^ 0x6A09E667)
+        self.encoder.state_profile=config.get('model',{}).get('state_profile')
         self.encoder.item_control_scope=config.get('model',{}).get('item_control_scope')
         self.encoder.relation_features=bool(config.get('model',{}).get('relation_dim',0))
         self.encoder.economic_features=bool(config.get('model',{}).get('economic_dim',0))
         self.encoder.array_only=config.get('array_only_ipc',False)
         self.encoder.direct_arrays=config.get('direct_array_encoding',True)
+        self.board_net=None
+        if config.get('board_specialist') or config.get('model',{}).get('board_controller'):
+            from frozen_board import controller
+            self.board_net=controller(config)
+        self.board_events=[]
+
+    def _resolve_board(self):
+        if self.board_net is None:return
+        from frozen_board import choose,propose
+        while self.obs['phase']=='board_modify':
+            item=self.obs['decision_context']['board_items'][0]
+            if self.config['model'].get('essence_timing') and item.endswith('_essence'):
+                from pure_items import DATA
+                move,gain=propose(self.board_net,self.obs)
+                index,held=next((i,it) for i,it in enumerate(self.obs['items']) if it['type']==item and not it['disabled'])
+                limit=DATA[item]['values'][0]
+                remaining=max(0,limit-held['saved_value'])
+                features=np.asarray([item=='oil_can_essence',item=='swapping_device_essence',
+                    np.arcsinh(gain/5.),remaining/limit,max(0,held.get('destroy_counters',1)-1),
+                    self.obs['rent_paid']/12,self.obs['spins_left']/10,self.obs['boss']['active']],np.float32)
+                self.obs=dict(self.obs,actions=['board_skip',move],essence_proposal=(index,features))
+                return
+            move=choose(self.board_net,self.obs)
+            self.obs,*_=self.env.step(move,revision=self.obs['revision'])
+            self.board_events.append((item,move))
+
     def reset(self,plan):
         self.control_toggles=set()
         self.item_toggles=0;self.item_uses=0
         from exploration_states import maybe_restore
         if maybe_restore(self,plan):
+            if self.board_net is not None and self.obs['phase']=='board_modify':
+                raise ValueError('Curriculum must start at a main-policy decision')
             self._filter_controls()
             return dict(state=compact(self.encoder,self.obs),summary=self.summary())
         self.episode_origin='normal';self.curriculum_bucket=None;self.future_seed=None
@@ -66,7 +106,7 @@ class Actor:
         return dict(state=compact(self.encoder,self.obs),summary=self.summary())
     def summary(self):
         return dict({k:self.obs[k] for k in ('phase','floor','coins','rent','rent_paid','spins','spins_left')},
-                    origin=self.episode_origin,boss_active=self.obs['boss']['active'],decision_kind=self.obs['decision_context']['offer_kind'] or 'spin_remove')
+                    origin=self.episode_origin,boss_active=self.obs['boss']['active'],decision_kind='essence_timing' if 'essence_proposal' in self.obs else self.obs['decision_context']['offer_kind'] or 'spin_remove')
     def _filter_controls(self):
         if self.config.get('model',{}).get('item_control_scope'):
             from pure_item_scope import EXTRA_OPERATION_ITEMS,toggle_relevant
@@ -120,6 +160,10 @@ class Actor:
         else:self.control_toggles.clear()
         self.item_uses+=action.startswith('use:')
         self.obs,*_=self.env.step(action,revision=before['revision'])
+        if 'essence_proposal' in before:
+            self.board_events.append((before['decision_context']['board_items'][0],action))
+        # Fold ordinary moves into the preceding step. Only charge decisions enter PPO.
+        if self.obs['phase']=='board_modify':self._resolve_board()
         # Canonicalize only the sampler: each item can change state once before
         # the next non-toggle decision. All final enabled/disabled subsets are
         # still reachable; reversing an idle toggle adds no game outcome.
@@ -131,6 +175,12 @@ class Actor:
         income=self.env.last_spin_net if self.obs['spins']>before['spins'] else None
         return rewards,income,self.obs['rent_paid']>before['rent_paid']
     def step(self,action,plan):
+        self.board_events=[]
+        removal=None
+        if (self.config.get('model',{}).get('removal_timing') and (action=='spin' or action.startswith('remove:'))
+                and any(a.startswith('remove:') for a in self.obs['actions'])):
+            n=len(self.obs['symbols'])
+            removal=('under' if n<20 else 'full' if n==20 else 'over',action!='spin')
         rewards=np.zeros(3,dtype=np.float32);first_income=None;rent_event=None
         while True:
             r,income,paid=self._step(action);rewards+=r
@@ -148,7 +198,10 @@ class Actor:
                            curriculum_bucket=self.curriculum_bucket,future_seed=self.future_seed)
             next_state=self.reset(plan)
         else:next_state=dict(state=compact(self.encoder,self.obs),summary=self.summary())
-        return dict(next_state,rewards=rewards,done=done,episode=episode,income=first_income,rent_event=rent_event)
+        result=dict(next_state,rewards=rewards,done=done,episode=episode,income=first_income,rent_event=rent_event)
+        if self.board_events:result['board_events']=self.board_events
+        if removal:result['removal_decision']=removal
+        return result
 
 
 def pack_rows(rows):
@@ -172,8 +225,11 @@ def unpack_rows(rows):
     return rows
 
 
-def worker(connection,seeds,config):
+def worker(connection,seeds,config,slot=None):
     try:
+        if config.get('board_specialist'):
+            import torch
+            torch.set_num_threads(1)
         actors=[Actor(seed,config) for seed in seeds]
         while True:
             command,payload=connection.recv()
@@ -181,22 +237,42 @@ def worker(connection,seeds,config):
             if command=='reset':result=[a.reset(payload) for a in actors]
             else:
                 actions,plan=payload;result=[a.step(action,plan) for a,action in zip(actors,actions)]
-            connection.send(('ok',pack_rows(result) if config.get('packed_ipc',True) and not config.get('array_only_ipc',False) else result))
+            if slot is not None:
+                # One outstanding command per worker. Receiver takes ownership
+                # of a private copy before the next step can overwrite this slot.
+                payload=pickle.dumps(result,protocol=5)
+                if len(payload)<=len(slot):
+                    memoryview(slot).cast('B')[:len(payload)]=payload
+                    connection.send(('shared',len(payload)))
+                else:connection.send(('large',payload))
+            else:connection.send(('ok',pack_rows(result) if config.get('packed_ipc',True) and not config.get('array_only_ipc',False) else result))
     except BaseException:connection.send(('error',traceback.format_exc()))
     finally:connection.close()
 
 
 class VectorActors:
     def __init__(self,config):
-        self.config=config;self.processes=[];self.connections=[];self.counts=[]
+        self.config=config;self.processes=[];self.connections=[];self.counts=[];self.slots=[]
         seeds=[config['seed']+i*9973 for i in range(config['num_envs'])]
         if config['workers']==0:self.local=[Actor(s,config) for s in seeds];return
         ctx=mp.get_context('spawn');self.local=None
         workers=min(config['workers'],len(seeds));offset=0
         for i in range(workers):
             count=len(seeds)//workers+int(i<len(seeds)%workers);parent,child=ctx.Pipe()
-            p=ctx.Process(target=worker,args=(child,seeds[offset:offset+count],config),daemon=True);p.start();child.close()
+            slot=ctx.RawArray('B',config.get('ipc_slot_bytes',2**21)) if config.get('shared_ipc') and config.get('array_only_ipc') else None
+            self.slots.append(slot)
+            p=ctx.Process(target=worker,args=(child,seeds[offset:offset+count],config,slot),daemon=True);p.start();child.close()
             self.processes.append(p);self.connections.append(parent);self.counts.append(count);offset+=count
+    def _read(self,i,connection):
+        status,data=connection.recv()
+        if status=='shared':
+            slot=self.slots[i]
+            if not 0<data<=len(slot):raise RuntimeError('Bad shared batch length')
+            return pickle.loads(memoryview(slot).cast('B')[:data])
+        if status=='large':return pickle.loads(data)
+        if status!='ok':raise RuntimeError(data)
+        return unpack_rows(data) if self.config.get('packed_ipc',True) and not self.config.get('array_only_ipc',False) else data
+
     def _receive(self):
         if self.config.get('ready_worker_receive',True):
             from multiprocessing.connection import wait
@@ -209,17 +285,13 @@ class VectorActors:
                     continue
                 for i,connection in list(pending.items()):
                     if connection not in ready:continue
-                    status,data=connection.recv()
-                    if status!='ok':raise RuntimeError(data)
-                    batches[i]=unpack_rows(data) if self.config.get('packed_ipc',True) and not self.config.get('array_only_ipc',False) else data
+                    batches[i]=self._read(i,connection)
                     del pending[i]
             # Completion order must never change environment/action alignment.
             return [row for batch in batches for row in batch]
         result=[]
-        for connection in self.connections:
-            status,data=connection.recv()
-            if status!='ok':raise RuntimeError(data)
-            result.extend(unpack_rows(data) if self.config.get('packed_ipc',True) and not self.config.get('array_only_ipc',False) else data)
+        for i,connection in enumerate(self.connections):
+            result.extend(self._read(i,connection))
         return result
     def reset(self,plan):
         if self.local is not None:return [a.reset(plan) for a in self.local]

@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime,timezone
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import json
+import time
 from pathlib import Path
 from urllib.parse import urlparse,parse_qs
 
@@ -23,13 +24,30 @@ def run_data(root,name):
                 except json.JSONDecodeError:pass  # concurrently appended final line
     except (FileNotFoundError,PermissionError):pass
     trains=[r for r in rows if r.get('type')=='train'];evals=[r for r in rows if r.get('type')=='eval']
+    bg=path/'background'
+    parallel=read_json(bg/'progress.json',{})
+    expanded=[]
+    known={r['update'] for r in evals if r.get('floor')==20}
+    for job in sorted(bg.glob('u*/full.json')):
+        full=read_json(job,{})
+        if not full:continue
+        expanded.append({k:v for k,v in full.items() if k not in ('seeds','symbol_selection')})
+        if full['update'] not in known:
+            core=read_json(job.parent/'core.json',{})
+            if core:evals.append(core)
+    expanded.sort(key=lambda x:x['update'])
+    evals.sort(key=lambda x:x['update'])
+    if parallel:
+        parallel.update(queued=max(0,len(list(path.glob('eval-u*.pt')))-len(expanded)-int(parallel['state']=='running')),
+                        age_seconds=max(0,time.time()-parallel.get('updated',0)))
     heartbeat_age=None
     if status.get('updated_at'):
         heartbeat_age=max(0.,(datetime.now(timezone.utc)-datetime.fromisoformat(status['updated_at'])).total_seconds())
     guard_root=config.get('training_guard',{}).get('root')
     guard=read_json(Path(guard_root)/'state.json',{}) if guard_root else {}
     guard_progress=read_json(Path(guard_root)/'progress.json',{}) if guard_root else {}
-    return dict(guard=guard,guard_progress=guard_progress,status=status,config=config,train=trains[-2500:],evaluation=evals[-1500:],heartbeat_age_seconds=heartbeat_age,episode_records=sum(r.get('type')=='episode' for r in rows))
+    return dict(background=parallel,expanded=expanded,background_best=read_json(bg/'best.json',{}),
+                guard=guard,guard_progress=guard_progress,status=status,config=config,train=trains[-2500:],evaluation=evals[-1500:],heartbeat_age_seconds=heartbeat_age,episode_records=sum(r.get('type')=='episode' for r in rows))
 
 def make_handler(root):
     class Handler(BaseHTTPRequestHandler):

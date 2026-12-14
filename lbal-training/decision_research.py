@@ -76,9 +76,11 @@ def load_policy(args):
 
 def choose(model, encoder, states):
     with torch.inference_mode():
-        out = model(tensor_batch(encoder, states, 'cpu'))
+        from removal_policy import greedy_actions
+        batch = tensor_batch(encoder, states, 'cpu')
+        out = model(batch)
         probs = out['logits'].softmax(-1).tolist()
-        indices = out['logits'].argmax(-1).tolist()
+        indices = greedy_actions(model,out['logits'],batch).tolist()
     return indices, probs
 
 

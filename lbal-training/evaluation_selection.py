@@ -49,11 +49,41 @@ class SelectionActor(Actor):
 
     def _step(self,action):
         self.selection_audit.observe(self.obs,action)
+        if self.board_net is not None and self.obs['decision_context']['offer_kind']=='items':
+            from pure_controls import BOARD_ITEMS
+            for card in self.obs['cards']:
+                name=card['type']
+                if card['selectable'] and name in BOARD_ITEMS:
+                    self.device_stats[name]['offered']+=1
+                    self.device_stats[name]['picked']+=int(action=='pick:'+str(card['slot']))
         return super()._step(action)
 
+    def step(self,action,plan):
+        stats=self.device_stats
+        removal_stats=self.removal_stats
+        row=super().step(action,plan)
+        if 'removal_decision' in row:
+            band,removed=row['removal_decision']
+            removal_stats[band]['n']+=1;removal_stats[band]['removed']+=int(removed)
+        if row['done'] and removal_stats:row['episode']['removal_by_size']=dict(removal_stats)
+        for item,move in row.get('board_events',()):
+            stats[item]['skipped' if move=='board_skip' else 'played']+=1
+        if row['done'] and self.board_net is not None:row['episode']['board_by_item']=dict(stats)
+        return row
+
     def reset(self,plan):
+        self.device_stats=defaultdict(Counter)
+        self.removal_stats=defaultdict(Counter)
         # Actor.step eagerly resets after terminal; exclude that unused episode.
         audit=self.selection_audit
         self.selection_audit=SymbolSelection()
         try:return super().reset(plan)
         finally:self.selection_audit=audit
+
+
+def board_report(episodes,field='board_by_item'):
+    totals=defaultdict(Counter)
+    for ep in episodes:
+        for name,counts in ep.get(field,{}).items():
+            totals[name].update(counts)
+    return {name:dict(c) for name,c in totals.items()}

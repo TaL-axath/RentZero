@@ -1,0 +1,28 @@
+{
+  "update": 8850,
+  "steps": 127381504,
+  "optimizer_steps_total": 797994,
+  "checkpoint": "u8850.pt",
+  "sha256": "4e92701f0e2c11330a8eb5cf6b0486e896984c571c84fb4c96a6a7dc0a20036a",
+  "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
+  "floor": 20,
+  "no_mining": false,
+  "policy": "greedy",
+  "wins": 551,
+  "episodes": 1000,
+  "win_rate": 0.551,
+  "board_specialist": {
+    "version": "board-delta-v1",
+    "step": 1950,
+    "sha256": "dd4585f96335f0834d2717e4bb9088b4ef554e10491b800b79783844572dbd2a",
+    "source_update": 8665,
+    "objective": "income-only-paired-v2"
+  },
+  "board_checkpoint": {
+    "file": "board-step1950.pt",
+    "step": 1950,
+    "sha256": "052102879c10af94a697e4dff0e94536a76535122bc01136f19df4b4e257dcbc"
+  },
+  "resume_config": "config.json",
+  "resume_updates": 10000
+}

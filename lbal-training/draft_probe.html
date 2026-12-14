@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RentZero · 同稀有度全选池</title>
+<style>
+*{box-sizing:border-box}body{font:14px/1.65 system-ui,"Microsoft YaHei",sans-serif;background:#101916;color:#e8f0ed;max-width:1180px;margin:30px auto;padding:0 18px}header{font-size:12px;color:#a8df8b;letter-spacing:2px}h1{font-size:26px;margin:6px 0}p,small{color:#a7bcb2}strong{color:#e8f0ed}section{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}select,input{font:inherit;background:#1c2c25;color:#e8f0ed;border-radius:6px;padding:7px;border:1px solid #445c50;max-width:100%}.box{border:1px solid #32473e;border-radius:10px;overflow:auto;max-height:68vh}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{text-align:right;border-bottom:1px solid #2d3b34;padding:8px 14px}th{background:#25362e;position:sticky;top:0;z-index:1}td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#1e2f28}th:first-child{z-index:2}small{display:block;font-size:11px}tr:hover td{background-color:#24372c}.primary{color:#b1e592;font-weight:650;background:linear-gradient(90deg,#406444 var(--w),transparent var(--w)) left bottom/100% 4px no-repeat}.blue{color:#9ad0f3}.note{padding:12px 15px;background:#1b2d26;border-left:3px solid #acda98}#top{color:#b1e592;font-size:16px}
+</style>
+<header id="run"></header><h1>同稀有度 N 选 1</h1>
+<p>F20 开局 · 首转后 5 金币 · 未交租 · 无已有物品。保留猫咪、硬币、花、珍珠、樱桃和 3 个红叉。每次同时展示该档所有可抽候选，按必须选一张计算概率。</p>
+<p class="note"><strong>默认只把候选的槽位特征统一为中间位置。</strong> 仍使用原模型权重，保留每张牌自己的动作。切换到原始槽位可查看每种轮换顺序的直接输出。大面板及高稀有度开局属于假设场景，概率无法直接推算常规选取率或胜率。</p>
+<section><select id="group" aria-label="类别与稀有度"></select><select id="mode" aria-label="排序依据"><option value="neutral">统一位置</option><option value="raw">原始槽位</option><option value="mean">轮换平均</option></select><select id="shift" aria-label="原始面板首张"></select><input id="search" placeholder="筛选名称或 ID" type="search"></section>
+<p id="top"></p>
+<div class="box" id="scroll"><table><thead><tr><th>候选</th><th>统一位置</th><th>原始槽位</th><th>轮换均值</th><th>原始概率范围</th><th id="three">实际三选一首选率</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="foot"></p>
+<p>原始顺序按英文 ID 排列，选择另一张作为首张会循环移动整组候选。均值和范围覆盖 N 次循环移位，并未枚举全部排列。表中各概率独立四舍五入，搜索不重新分配概率。三选一首选率以符号出现时被选中的次数计算。</p>
+<script>
+const D=__PAYLOAD__, $=id=>document.getElementById(id),R={common:'普通',uncommon:'罕见',rare:'稀有',very_rare:'非常稀有',essence:'精华'};
+const p=x=>x===0?'0%':x<.000001?'<0.0001%':(100*x).toFixed(x<.001?4:x<.01?2:1)+'%';
+$('run').textContent='RENTZERO  /  F20   ·   U'+D.update;
+for(const [i,g] of D.panels.entries())$('group').add(new Option((g.kind==='symbols'?'符号':'物品')+' · '+R[g.rarity]+' · '+g.entries.length+' 选 1',i));
+function change(){
+ const g=D.panels[+$('group').value];
+ $('shift').replaceChildren(...g.entries.map((x,i)=>new Option('原始首位 · '+x.name,i)));
+ $('search').value='';render()
+}
+function render(){
+ const g=D.panels[+$('group').value],idx=+$('shift').value,m=$('mode').value,q=$('search').value.trim().toLowerCase();
+ const rows=g.entries.map((x,i)=>({...x,raw:g.probs[idx][i]})).sort((x,y)=>y[m]-x[m]);
+ $('three').hidden=!rows[0].three;
+ $('top').textContent=rows.slice(0,3).map(x=>x.name+' '+p(x[m])).join('　·　');
+ function td(x,k){return '<td class="'+(m===k?'primary':'')+'" title="'+(x[k]*100).toPrecision(7)+'%" style="--w:'+100*x[k]+'%">'+p(x[k])+'</td>'}
+ $('rows').innerHTML=rows.filter(x=>(x.name+x.id).toLowerCase().includes(q)).map(x=>'<tr><td>'+x.name+'<small>'+x.id+'</small></td>'+td(x,'neutral')+td(x,'raw')+td(x,'mean')+'<td>'+p(x.lo)+' – '+p(x.hi)+'</td>'+(x.three?'<td class="blue">'+p(x.three[0]/x.three[1])+'<small>'+x.three[0]+' / '+x.three[1]+'</small></td>':'')+'</tr>').join('');
+ $('foot').textContent='本组共 '+rows.length+' 个候选。'+(rows[0].three?'右侧对照来自 '+D.opening_n.toLocaleString()+' 次普通开局。':'')+'原始顺序下若允许跳过，跳过概率为 '+p(g.skip[idx])+'。';
+ $('scroll').scrollTop=0;
+}
+$('group').onchange=change;$('shift').onchange=()=>{$('mode').value='raw';render()};$('search').oninput=render;$('mode').onchange=render;change();
+</script></html>

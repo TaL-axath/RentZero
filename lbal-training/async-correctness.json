@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "failure_propagated": true,
+  "samples": 64,
+  "sync_async_identical": true,
+  "learner_mutation_isolated": true,
+  "prefetch_bound_enforced": true,
+  "behavior_logp_kl": 0.0,
+  "mismatch_kl": 0.7182818055152893,
+  "gae_finite": true,
+  "cancellation_clean": true
+}

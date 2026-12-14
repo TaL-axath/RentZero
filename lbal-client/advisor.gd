@@ -55,8 +55,8 @@ func _init():
 
 func start():
 	# Steam passes --script directly; service startup remains local and asynchronous.
-	if not test_mode:
-		service_process = OS.execute("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", app_dir.plus_file("launch.ps1"), "-CheckOnly"], false)
+	if not test_mode or "--advisor-test-service" in OS.get_cmdline_args():
+		service_process = OS.execute("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", app_dir.plus_file("launch.ps1"), "-CheckOnly", "-GamePid", str(OS.get_process_id())], false)
 	if get_root().has_node("Main"):
 		main = get_root().get_node("Main")
 	else:
@@ -76,6 +76,10 @@ func start():
 	get_root().add_child(timer)
 	timer.start()
 	OS.set_window_title("Luck be a Landlord · RentZero")
+	if test_mode:
+		OS.window_fullscreen = false
+		OS.window_maximized = false
+		OS.window_size = Vector2(960,540)
 
 func make_panel():
 	var layer = CanvasLayer.new()
@@ -231,14 +235,20 @@ func display_actions(data):
 	body.visible = hints_enabled and (removal_open or choice_prompt_open or controls_open)
 	panel_hint.text = "候选按概率排序 · 可滚动 · 可拖动" if choice_prompt_open else "各符号移除概率 · 未重新归一化 · 可拖动"
 	if controls_open: panel_hint.text = "行列从左上角计数 · 概率未重新归一化 · 可拖动"
+	var board_info = data.get("board_advice", {})
+	if not board_info.empty():
+		var mode = "固定策略" if board_info.deterministic else "精华使用概率"
+		panel_hint.text = "%s · 操作预估增收 %.1f 金 · 左上角起算" % [mode, float(board_info.estimated_gain)]
 	content.clear()
 	for index in data.get("unsupported_cards",[]):
 		if int(index) < choices.size(): add_badge(choices[int(index)],"模型不支持",true)
 	var spin_probability = 0.0
 	var removal_probability = 0.0
+	var recommend_removal = str(data.actions[0].action).begins_with("remove:")
 	var first = true
 	for row in data.actions:
 		var action = str(row.action)
+		if not board_info.empty() and action != "board_skip" and action != board_info.proposal: continue
 		if controls_open:
 			if not action.begins_with("remove:"):
 				content.push_color(Color(0.66,0.94,0.57) if first else Color(0.88,0.91,0.95))
@@ -269,7 +279,7 @@ func display_actions(data):
 				content.pop()
 		first = false
 	if data.phase == "spin" and not removal_open:
-		add_badge(menu.removal_button,"%.1f%%" % (100.0*removal_probability),false,false,true)
+		add_badge(menu.removal_button,"%.1f%%" % (100.0*removal_probability),false,recommend_removal,true)
 	if removal_open:
 		content.add_text("不移除（旋转）：%.1f%%" % (100.0*spin_probability))
 	caption.text = "RentZero · u%d · %s" % [int(data.update),"棋盘 / 物品操作" if controls_open else "多候选选择建议" if choice_prompt_open else "移除建议" if removal_open else "策略概率 / F6"]
@@ -289,6 +299,14 @@ func poll():
 		if in_flight and is_instance_valid(request): request.cancel_request()
 		in_flight = false
 	if not live_node(main) or request == null: return false
+	if test_mode:
+		var test_options = main.get_node("Options Sprite/Options")
+		test_options.fullscreen = false
+		test_options.resolution_x = 960
+		test_options.resolution_y = 540
+		OS.window_fullscreen = false
+		OS.window_maximized = false
+		if OS.window_size != Vector2(960,540): OS.window_size = Vector2(960,540)
 	var size = get_root().get_visible_rect().size
 	if size != viewport_size:
 		viewport_size = size

@@ -39,7 +39,7 @@ func capture(name):
 			check(rect.encloses(badge.label.get_global_rect()),name+": badge inside card")
 		mapped.append({"text":badge.label.text,"target":str(badge.target.get_path()),"position":str(badge.label.rect_position)})
 	if name == "removal": check(body.visible and badges.empty(),name+": separate floating list")
-	else: check(not body.visible and not badges.empty(),name+": inline layout")
+	else: check(body.visible == controls_open and not badges.empty(),name+": inline layout and optional controls window")
 	evidence.append({"name":name,"badges":mapped,"update":last_response.get("update")})
 	save_json("client-" + name, {"snapshot":snapshot(), "response":last_response})
 	var image = get_root().get_texture().get_data()

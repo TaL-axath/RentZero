@@ -13,8 +13,7 @@ import traceback
 import warnings
 import numpy as np
 import torch
-from torch.nn import functional as F
-from training_model import StateEncoder,PolicyValueNet,tensor_batch
+from training_model import StateEncoder,PolicyValueNet,tensor_batch,training_model_config,resume_compatible
 from training_workers import VectorActors,Actor
 from layer_rates import split_rates,checkpoint_optimizer
 from training_arrays import token_count
@@ -120,7 +119,8 @@ def episode_stats(episodes):
 
 
 def evaluate(model,encoder,config,device,progress=None):
-    from evaluation_selection import SymbolSelection,SelectionActor
+    from removal_policy import greedy_actions
+    from evaluation_selection import SymbolSelection,SelectionActor,board_report
     config=dict(config,state_curriculum=None)  # all promotion evaluations are full normal starts
     model.eval();reports=[]
     for floor in config['eval_floors']:
@@ -131,10 +131,14 @@ def evaluate(model,encoder,config,device,progress=None):
             actor=SelectionActor(config['eval_seed_base']+floor*10000+next_id,dict(config,environment_seed_offset=config.get('eval_environment_seed_offset',1_000_000_000)),selection);next_id+=1
             active.append([actor,actor.reset(plan)['state']])
         eval_batch=config.get('eval_batch_size',8)
+        compact=config.get('eval_compact',False)
         for _ in range(min(eval_batch,count)):add()
         steps=0
         while active:
-            with torch.no_grad():out=model(tensor_batch(encoder,[x[1] for x in active],device));indices=out['logits'].argmax(-1).cpu().tolist()
+            with torch.no_grad():
+                batch=tensor_batch(encoder,[x[1] for x in active],device,compact_actions=compact)
+                out=model(batch,compact_attributes=True) if compact else model(batch)
+                indices=greedy_actions(model,out['logits'],batch).cpu().tolist()
             retained=[]
             for (actor,state),index in zip(active,indices):
                 row=actor.step(state['action_labels'][index],plan)
@@ -148,6 +152,10 @@ def evaluate(model,encoder,config,device,progress=None):
         reports.append(dict(floor=floor,wins=wins,episodes=count,win_rate=wins/count,confidence95=wilson(wins,count),boss_entry_rate=entered/count,boss_win_rate=wins/entered if entered else None,mean_rent_paid=sum(e['rent_paid'] for e in episodes)/count,
                             rent_survival=[sum(e['rent_paid']>=r for e in episodes)/count for r in range(1,13)],seed_base=config['eval_seed_base'],environment_seed_offset=config.get('eval_environment_seed_offset',1_000_000_000),seeds=[e['seed'] for e in episodes],policy='greedy',unlocked=True,origin='normal'))
         reports[-1]['symbol_selection']=selection.report()
+        if config.get('board_specialist'):
+            reports[-1].update(board_specialist=config['board_specialist'],board_by_item=board_report(episodes))
+        if config['model'].get('removal_timing'):
+            reports[-1].update(removal_timing=config['model']['removal_timing'],removal_by_size=board_report(episodes,'removal_by_size'))
     return reports
 
 
@@ -160,6 +168,7 @@ def scheduled_entropy(config,update):
 
 
 def train(config,run_dir,resume=None,stop_at=None):
+    config=dict(config,model=training_model_config(config['model']))
     if config.get('cpu_affinity') is not None:
         cpus=config['cpu_affinity']
         if not cpus or any(type(c) is not int or c<0 or c>=os.cpu_count() for c in cpus):
@@ -179,6 +188,21 @@ def train(config,run_dir,resume=None,stop_at=None):
     torch.set_num_threads(config['cpu_threads']);torch.manual_seed(config['seed']);random.seed(config['seed'])
     torch.backends.cuda.matmul.allow_tf32=False
     model=PolicyValueNet(encoder,config['model']).to(device)
+    precision=config.get('learner_precision','fp32')
+    if precision not in ('fp32','fp16','bf16'):raise ValueError('Invalid learner precision')
+    amp_dtype={'fp16':torch.float16,'bf16':torch.bfloat16}.get(precision) if device.type=='cuda' else None
+    compact=config.get('compact_rollout',False)
+    packed_limit=config.get('packed_encoder_padded_limit')
+    packed_reason=None
+    if packed_limit is not None:
+        if type(packed_limit) is not int or packed_limit<config['minibatch_token_budget']:
+            raise ValueError('Invalid packed encoder padded limit')
+        from packed_encoder import unsupported_reason
+        packed_reason=unsupported_reason(model.encoder,device,amp_dtype)
+        if config.get('ppo_batching')!='logical-v1':
+            packed_reason='requires logical-v1'
+        if packed_reason:
+            warnings.warn('Using dense encoder: '+packed_reason)
     preference=None
     if config.get('preference_replay'):
         from preference_replay import PreferenceReplay
@@ -187,15 +211,27 @@ def train(config,run_dir,resume=None,stop_at=None):
     start_update=1;steps=0;best_score=-1.;elapsed_prior=0.;restored_policy_version=0;restored_optimizer_steps=0
     if resume:
         blob=torch.load(resume,map_location=device,weights_only=True)
-        if blob['schema_sha256']!=encoder.fingerprint or blob['config']['model']!=config['model']:raise ValueError('Checkpoint schema/model mismatch')
+        if config.get('board_specialist') or blob['config'].get('board_specialist'):
+            from frozen_board import bind
+            config=bind(config,blob['config'])
+        if blob['schema_sha256']!=encoder.fingerprint or not resume_compatible(blob['config']['model'],config['model']):raise ValueError('Checkpoint schema/model mismatch')
         model.load_state_dict(blob['model']);optimizer.load_state_dict(blob['optimizer']);start_update=blob['update']+1;steps=blob['steps'];best_score=blob['best_score'];elapsed_prior=blob.get('elapsed_seconds',0.)
         restored_policy_version=blob.get("policy_version",start_update-1);restored_optimizer_steps=blob.get("optimizer_steps_total",0)
         del blob
         if start_update>config['updates']:raise ValueError('Increase --updates beyond the resumed checkpoint update')
         # Resume starts new episodes, deliberately not an exact environment replay.
     split_rates(model,optimizer,config)
+    if config.get('fused_adamw',False) and device.type=='cuda':
+        from logical_ppo import fused_adam
+        fused_adam(optimizer)
+    elif any(group.get('fused') for group in optimizer.param_groups):
+        for group in optimizer.param_groups:
+            group['fused']=False
+            for param in group['params']:
+                st=optimizer.state.get(param)
+                if st and 'step' in st:st['step']=st['step'].cpu()
     hardware=dict(device=str(device),gpu=torch.cuda.get_device_name(device) if device.type=='cuda' else None,torch=torch.__version__,cpu_count=os.cpu_count())
-    atomic_json(run_dir/'config.json',config)
+    atomic_json(run_dir/'config.json',{k:v for k,v in config.items() if k!='_board_weights'})
     parameter_count=sum(p.numel() for p in model.parameters())
     started=time.perf_counter();window=deque(maxlen=200);midwindow=deque(maxlen=200);actors=None;sampler=None;last_update=start_update-1;policy_version=restored_policy_version;optimizer_steps_total=restored_optimizer_steps
     if resume and (run_dir/'metrics.jsonl').exists():
@@ -212,13 +248,42 @@ def train(config,run_dir,resume=None,stop_at=None):
     def checkpoint(name,update):
         blob=dict(model=model.state_dict(),optimizer=checkpoint_optimizer(model,optimizer,lr),config=config,schema_sha256=encoder.fingerprint,update=update,steps=steps,policy_version=policy_version,optimizer_steps_total=optimizer_steps_total,best_score=best_score,elapsed_seconds=elapsed_prior+time.perf_counter()-started)
         path=run_dir/name;temp=path.with_suffix('.tmp');torch.save(blob,temp);os.replace(temp,path)
+    background=config.get('background_eval_workers',0)
+    if background:
+        if (config['eval_floors']!=[20] or config['eval_episodes_per_floor']!=500 or config.get('no_mining')
+                or config.get('training_guard',{}).get('enabled') or config.get('eval_min_win_rate') is not None):
+            raise ValueError('Background mode requires unrestricted F20 with no synchronous stop gates')
+        import background_eval as bg
+        # Re-evaluating a historical update on CPU keeps its original GPU log row.
+        # Use the saved record even if an update was already logged before resume.
+        best_score=max(best_score,bg.read(run_dir/'background'/'best.json',{}).get('core',{}).get('win_rate',-1.))
+        seen=set()
+        if (run_dir/'metrics.jsonl').exists():
+            with (run_dir/'metrics.jsonl').open(encoding='utf8') as f:
+                for line in f:
+                    if '"eval"' in line[:32]:
+                        row=json.loads(line)
+                        if row['type']=='eval':seen.add(row['update'])
+        bg.ensure_worker(run_dir,background)
     heartbeat()
     try:
         worker_config=dict(config,seed=config['seed']+(start_update-1)*config['num_envs'])
         actors=VectorActors(worker_config);observations=actors.reset(curriculum(config,start_update))
         sampler=RolloutSampler(config,model,encoder,device,actors,observations)
         sampler.sync_progress=lambda step:heartbeat(rollout_step=step)
+        from logical_ppo import logical_batches,optimize_group
+        batching=config.get('ppo_batching','legacy')
+        if batching not in ('legacy','logical-v1'):raise ValueError('Unknown PPO batching mode')
+        taus=torch.tensor([.1,.5,.9],device=device)
         for update in range(start_update,config['updates']+1):
+            if background:
+                for path in sorted((run_dir/'background').glob('u*/core.json')):
+                    if int(path.parent.name[1:]) not in seen:
+                        row=bg.read(path);log(row);seen.add(row['update'])
+                        best_score=max(best_score,row['win_rate'])
+                if update%10==0:bg.ensure_worker(run_dir,background)
+            if device.type=='cuda':torch.cuda.reset_peak_memory_stats(device)
+            precision_retries=0
             last_update=update;cycle=time.perf_counter();plan=curriculum(config,update);weights=shaping(config,update)
             progress=(update-1)/max(1,config['updates']-1)
             lr=config['learning_rate']+(config['final_learning_rate']-config['learning_rate'])*progress
@@ -288,56 +353,59 @@ def train(config,run_dir,resume=None,stop_at=None):
             cache_started=time.perf_counter();rollout_cache=None
             target_arrays=dict(actions=actions_np,logps=old_logps,advantages=advantages,returns=targets,rent=rent_y,rent_mask=rent_mask,income=income_y,income_mask=income_mask,survival=survival_y,survival_mask=survival_mask)
             target_arrays['entropy_coefficient']=np.asarray(entropy_coefficients,dtype=np.float32)
+            if config.get('exact_action_kl',False):
+                target_arrays['old_policy']=batch['old_policy']
             if config.get('rollout_tensor_cache',False):
-                rollout_cache=RolloutCache(encoder,states,device,target_arrays,config.get('rollout_cache_max_mb',512),reclaim_memory=config.get('rollout_cache_reclaim_memory',True))
+                rollout_cache=RolloutCache(encoder,states,device,target_arrays,config.get('rollout_cache_max_mb',512),reclaim_memory=config.get('rollout_cache_reclaim_memory',True),compact=compact)
             host_states_released=False
             if config.get('release_cached_host_states',False) and rollout_cache is not None and rollout_cache.enabled:
                 states.clear();host_states_released=True
             cache_build_seconds=time.perf_counter()-cache_started;update_packing_seconds=0.
+            packed_active=bool(packed_limit and not packed_reason and rollout_cache is not None and rollout_cache.enabled)
             model.train();stats=[];early=False;epochs_completed=0
             rng=np.random.default_rng(config['seed']+update)
+            accepted=pieces=complete_epochs=first_pass_samples=0
+            rejected_kl=None
+            def fetch(index):
+                nonlocal update_packing_seconds
+                packing_started=time.perf_counter()
+                if rollout_cache is not None and rollout_cache.enabled:
+                    b,y=rollout_cache.batch(index,packed=packed_active)
+                else:
+                    b=tensor_batch(encoder,[states[i] for i in index],device)
+                    y={key:torch.as_tensor(value[index],device=device) for key,value in target_arrays.items()}
+                update_packing_seconds+=time.perf_counter()-packing_started
+                return b,y
+
             for epoch in range(config['ppo_epochs']):
-                for index in minibatches(states,config['minibatch_size'],config['minibatch_token_budget'],rng,rollout_lengths):
-                    packing_started=time.perf_counter()
-                    if rollout_cache is not None and rollout_cache.enabled:
-                        b,y=rollout_cache.batch(index)
-                    else:
-                        b=tensor_batch(encoder,[states[i] for i in index],device)
-                        y={key:torch.as_tensor(value[index],device=device) for key,value in target_arrays.items()}
-                    update_packing_seconds+=time.perf_counter()-packing_started;out=model(b)
-                    distribution=torch.distributions.Categorical(logits=out['logits']);new_logp=distribution.log_prob(y['actions'])
-                    log_ratio=new_logp-y['logps'];ratio=log_ratio.exp();adv=y['advantages']
-                    kl=((ratio-1)-log_ratio).mean()
-                    if float(kl.detach())>config['target_kl']*config['kl_stop_multiplier']:early=True;break
-                    policy_loss=-torch.minimum(ratio*adv,ratio.clamp(1-config['clip_ratio'],1+config['clip_ratio'])*adv).mean()
-                    value_loss=F.mse_loss(out['values'],y['returns'])
-                    rm=y['rent_mask'];im=y['income_mask']
-                    rent_loss=F.binary_cross_entropy_with_logits(out['rent'][rm],y['rent'][rm]) if rm.any() else out['rent'].sum()*0
-                    error=y['income'][:,None]-out['income'];taus=torch.tensor([.1,.5,.9],device=device)
-                    income_loss=(torch.maximum(taus*error,(taus-1)*error)[im]).mean() if im.any() else out['income'].sum()*0
-                    sm=y['survival_mask']
-                    survival_loss=(F.binary_cross_entropy_with_logits(out['survival'][sm],y['survival'][sm])
-                        if 'survival' in out and sm.any() else out['values'].sum()*0)
-                    sample_entropy=distribution.entropy();entropy=sample_entropy.mean()
-                    entropy_bonus=(y['entropy_coefficient']*sample_entropy).mean()
-                    if config.get('item_control_entropy',False):
-                        from item_control_training import item_control_entropy
-                        entropy_bonus=item_control_entropy(out['logits'],b['action_kinds'],b['action_mask'],model.toggle_kind,y['entropy_coefficient'],
-                            config.get('toggle_gate_entropy_coefficient',0.0001),config.get('toggle_conditional_entropy_coefficient',0.002),model.board_kinds if model.board_gate is not None else ())
-                    loss=policy_loss+config['value_coefficient']*value_loss+config['rent_aux_coefficient']*rent_loss+config['income_aux_coefficient']*income_loss-entropy_bonus+config.get('survival_aux_coefficient',0.)*survival_loss
-                    if preference is not None:
-                        pref_loss=preference.loss(model,optimizer_steps_total)
-                        loss=loss+pref_loss
-                    if not torch.isfinite(loss):raise FloatingPointError('Non-finite training loss')
-                    optimizer.zero_grad(set_to_none=True);loss.backward();grad=torch.nn.utils.clip_grad_norm_(model.parameters(),config['max_grad_norm'],error_if_nonfinite=True);optimizer.step();optimizer_steps_total+=1
-                    stats.append(dict(policy_loss=float(policy_loss.detach()),value_loss=float(value_loss.detach()),rent_aux_loss=float(rent_loss.detach()),income_aux_loss=float(income_loss.detach()),survival_aux_loss=float(survival_loss.detach()),entropy=float(entropy.detach()),approx_kl=float(kl.detach()),clip_fraction=float(((ratio-1).abs()>config['clip_ratio']).float().mean().detach()),grad_norm=float(grad)))
-                    if preference is not None:stats[-1]['preference_loss']=float(pref_loss.detach())
+                size=config['minibatch_size'];budget=config['minibatch_token_budget']
+                if batching=='logical-v1':
+                    groups=logical_batches(rollout_lengths,size,budget,rng,
+                                           packed_padded_limit=packed_limit if packed_active else None)
+                else:
+                    groups=((idx,) for idx in minibatches(states,size,budget,rng,rollout_lengths))
+                for parts in groups:
+                    metrics,group_kl,retries=optimize_group(model,optimizer,parts,fetch,target_arrays,
+                        config,taus,amp_dtype,compact,preference,optimizer_steps_total)
+                    precision_retries+=retries
+                    if metrics is None:
+                        early=True;rejected_kl=group_kl
+                        break
+                    optimizer_steps_total+=1
+                    stats.append(metrics)
+                    pieces+=len(parts)
+                    accepted+=sum(map(len,parts))
+                    if epoch==0:first_pass_samples=accepted
+                if not early:complete_epochs+=1
                 epochs_completed=epoch+1
                 if early:break
                 heartbeat(epoch=epoch+1)
             if not stats and not sampler.asynchronous:raise RuntimeError('No optimizer step: check policy likelihood mismatch or KL threshold')
             if stats:policy_version+=1
-            averaged={key:sum(row[key] for row in stats)/len(stats) for key in stats[0]} if stats else dict(policy_loss=None,value_loss=None,rent_aux_loss=None,income_aux_loss=None,survival_aux_loss=None,entropy=None,approx_kl=entry_kl,clip_fraction=None,grad_norm=None)
+            keys=['policy_loss','value_loss','rent_aux_loss','income_aux_loss','survival_aux_loss','entropy','approx_kl','clip_fraction','grad_norm']
+            if preference is not None:keys.append('preference_loss')
+            averaged=dict(zip(keys,torch.stack(stats).double().mean(0).tolist(),strict=True)) if stats else dict.fromkeys(keys)
+            if not stats:averaged['approx_kl']=entry_kl
             ev=[]
             for k in range(3):
                 variance=float(np.var(targets[:,k]));ev.append(float(1-np.var(targets[:,k]-values.reshape(-1,3)[:,k])/variance) if variance>1e-10 else None)
@@ -350,12 +418,31 @@ def train(config,run_dir,resume=None,stop_at=None):
             record['rollout_digest']=hashlib.sha256(np.asarray(action_rows).tobytes()+np.asarray(reward_rows).tobytes()+np.asarray(done_rows).tobytes()).hexdigest()
             record['rollout_tokens']=sum(rollout_lengths)
             record['optimizer_steps']=len(stats)
+            record['packed_encoder']=packed_active
+            if packed_limit and not packed_active:
+                record['packed_encoder_fallback']=packed_reason or 'rollout cache unavailable'
+            if config['model'].get('removal_timing'):
+                record.update(removal_timing=config['model']['removal_timing'],removal_by_size=batch['removal_by_size'])
+            record['kl_mode']='full-action' if config.get('exact_action_kl',False) else 'sampled-action'
+            record['old_policy_bytes']=target_arrays['old_policy'].nbytes if 'old_policy' in target_arrays else 0
+            record.update(ppo_batching=batching,ppo_microbatches=pieces,ppo_samples_used=accepted,
+                          first_pass_coverage=first_pass_samples/sample_count,effective_epochs=accepted/sample_count,
+                          full_epochs=complete_epochs,rejected_kl=rejected_kl)
+            record.update(learner_precision=precision if amp_dtype is not None else 'fp32',
+                          precision_retries=precision_retries,compact_rollout=compact,
+                          gpu_reserved_peak_mb=torch.cuda.max_memory_reserved(device)/2**20 if device.type=='cuda' else 0.)
             if config.get('layer_lr_scales'):
                 record['layer_learning_rates']={g['rate_key']:g['lr'] for g in optimizer.param_groups}
             record['host_states_released']=host_states_released
             record['survival_label_fraction']=survival_mask.mean(axis=0).tolist()
             record.update(async_sampling=sampler.asynchronous,sampler_device=str(sampler.device),behavior_version=batch['behavior_version'],policy_version=policy_version,policy_lag=policy_lag,optimizer_lag=optimizer_lag,optimizer_steps_total=optimizer_steps_total,entry_kl=entry_kl,discarded_samples=discarded_samples,rejected_batches=rejected_batches,learning_skipped=not bool(stats),rollout_wait_seconds=rollout_wait_seconds,learning_seconds=time.perf_counter()-learning_started,snapshot_seconds=sampler.last_snapshot_seconds,end_to_end_samples_per_second=sample_count/record['update_seconds'])
             record['native_hotspots']=bool(config.get('native_hotspots',False))
+            record['candidate_slot_mode']=config['model']['candidate_slot_mode']
+            record['state_profile']=config['model']['state_profile']
+            if config.get('board_specialist'):
+                record['board_specialist']=config['board_specialist']
+                record['essence_timing']=config['model'].get('essence_timing')
+                record['board_by_item']=batch['board_by_item']
             rollout_cache=None
             record.update(train_origin='normal',curriculum_stats=episode_stats(list(midwindow)),
                           curriculum_reset_probability=config.get('state_curriculum',{}).get('probability',0) if config.get('state_curriculum') else 0)
@@ -368,7 +455,13 @@ def train(config,run_dir,resume=None,stop_at=None):
             record.update(entropy_coefficient=float(np.mean(entropy_coefficients)),
                           entropy_coefficient_counts={str(c):entropy_coefficients.count(c) for c in set(entropy_coefficients)})
             log(record);print(json.dumps(record,ensure_ascii=False),flush=True)
-            if (update in config['eval_updates'] if 'eval_updates' in config else update%config['eval_every']==0) or update==config['updates']:
+            due=(update in config['eval_updates'] if 'eval_updates' in config else update%config['eval_every']==0) or update==config['updates']
+            if due and background:
+                # An atomic, original optimizer+model snapshot is the queue entry.
+                path=run_dir/f'eval-u{update}.pt'
+                if path.exists():raise FileExistsError(f'Existing evaluation snapshot: {path}')
+                checkpoint(path.name,update)
+            elif due:
                 heartbeat(state='evaluating')
                 evaluations=evaluate(model,encoder,config,device,lambda floor,done,total:heartbeat(eval_floor=floor,eval_done=done,eval_total=total))
                 for evaluation in evaluations:
@@ -398,7 +491,7 @@ def train(config,run_dir,resume=None,stop_at=None):
             if stop_at is not None and update>=stop_at and update<config['updates']:
                 checkpoint('latest.pt',update);heartbeat(state='waiting',update=update,steps=steps,best_eval_win_rate=best_score);return
             states.clear()
-            if stats:del b,y,out,distribution,loss
+            del fetch
             if config.get('release_cached_host_states',False):
                 import gc
                 gc.collect()

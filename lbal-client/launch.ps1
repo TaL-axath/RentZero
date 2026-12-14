@@ -1,4 +1,4 @@
-param([switch]$CheckOnly)
+param([switch]$CheckOnly, [int]$GamePid = 0)
 $ErrorActionPreference = 'Stop'
 $clientRoot = $PSScriptRoot
 $config = Get-Content -LiteralPath (Join-Path $clientRoot 'client-config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -10,9 +10,15 @@ $healthUrl = "http://127.0.0.1:$($config.port)/health"
 $health = $null
 try { $health = Invoke-RestMethod -Uri $healthUrl -TimeoutSec 2 } catch {}
 if (-not $health) {
-    $service = Start-Process -FilePath $config.python_exe -ArgumentList @('server.py', '--port', $config.port) -WorkingDirectory $clientRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $clientRoot 'server.log') -RedirectStandardError (Join-Path $clientRoot 'server-error.log') -PassThru
+    $serverArgs = @('server.py', '--port', $config.port)
+    if ($GamePid -gt 0) {
+        if (-not (Get-Process -Id $GamePid -ErrorAction SilentlyContinue)) { return }
+        $serverArgs += @('--game-pid', $GamePid)
+    }
+    $service = Start-Process -FilePath $config.python_exe -ArgumentList $serverArgs -WorkingDirectory $clientRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $clientRoot 'server.log') -RedirectStandardError (Join-Path $clientRoot 'server-error.log') -PassThru
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
         Start-Sleep -Milliseconds 500
+        if ($GamePid -gt 0 -and -not (Get-Process -Id $GamePid -ErrorAction SilentlyContinue)) { return }
         try { $health = Invoke-RestMethod -Uri $healthUrl -TimeoutSec 1; break } catch {}
     }
 }

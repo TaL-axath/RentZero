@@ -12,6 +12,10 @@ def main():
     encoder=StateEncoder();blob=torch.load(args.checkpoint,map_location='cpu',weights_only=True)
     if blob['schema_sha256']!=encoder.fingerprint:raise ValueError('Encoder schema mismatch')
     config=dict(blob['config'],eval_episodes_per_floor=args.episodes,eval_floors=args.floors,eval_seed_base=args.seed_base,eval_environment_seed_offset=2_000_000_000)
+    if not Path(__file__).with_name('native-hotspots-manifest.json').exists():
+        config['native_hotspots']=False
+    if config['device']=='cuda' and not torch.cuda.is_available():
+        config['device']='cpu'
     device=torch.device(config['device']);torch.set_num_threads(config['cpu_threads']);model=PolicyValueNet(encoder,config['model']).to(device);model.load_state_dict(blob['model'])
     reports=evaluate(model,encoder,config,device)
     result=dict(type='fresh_evaluation',time=timestamp(),checkpoint=str(args.checkpoint.resolve()),update=blob['update'],evaluation=reports,used_for_checkpoint_selection=False)
