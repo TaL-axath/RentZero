@@ -1,17 +1,17 @@
 {
-  "update": 9095,
-  "steps": 131395584,
-  "optimizer_steps_total": 835336,
-  "best_score": 0.5,
+  "update": 9200,
+  "steps": 133115904,
+  "optimizer_steps_total": 852945,
+  "best_score": 0.506,
   "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
-  "sha256": "922fb546975452080c9c21421f7df917c3f9f15d50812f2dc9b2045e6597e8d4",
+  "sha256": "4466c6628d3e3ae4508368f37ac286e6e44b12ab6b360e6bdf459adf61eac731",
   "best": {
-    "update": 8600,
-    "steps": 123269120,
-    "optimizer_steps_total": 754221,
-    "best_score": 0.5,
+    "update": 9100,
+    "steps": 131477504,
+    "optimizer_steps_total": 836336,
+    "best_score": 0.506,
     "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
-    "sha256": "e95194613db945d5503ba3b4eb0b28ecdc2636254068b4e0c30faa8f7cc2fa4d"
+    "sha256": "1f2bd4df5e1ea955a1302746859ae3fa233a6ab9551c9e5540d8b5408d3a7d55"
   },
   "evaluations": [
     {
@@ -157,6 +157,18 @@
       "wins": 243,
       "episodes": 500,
       "win_rate": 0.486
+    },
+    {
+      "update": 9100,
+      "wins": 253,
+      "episodes": 500,
+      "win_rate": 0.506
+    },
+    {
+      "update": 9200,
+      "wins": 241,
+      "episodes": 500,
+      "win_rate": 0.482
     }
   ]
 }
