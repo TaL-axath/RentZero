@@ -1,5 +1,18 @@
 # 幸运房东 PPO 训练与实时看板
 
+## 双层选牌与熵奖励
+
+`draft-v1` 将拿牌、跳过、重掷的决策与拿牌后的具体符号排序分开学习。熵奖励保留两层的探索，消除了候选符号的条件熵对拿牌概率的额外激励。独立评测仍按最终动作概率取最大值。看板按决策前的库存量展示三种选择的占比，详见 [迁移与统计口径](SYMBOL_GATE.md)。
+
+从下节生成的 `budget-start.pt` 迁移时，在仓库根目录运行以下命令。已使用 `draft-v1` 的断点可以直接用配套配置续训，跳过迁移。
+
+```powershell
+python lbal-training/check_symbol_gate.py budget-start.pt
+python lbal-training/migrate_symbol.py budget-start.pt draft-start.pt draft-config.json
+python lbal-training/check_logical_ppo.py draft-start.pt
+python lbal-training/train.py --config draft-config.json --resume draft-start.pt --run f20-draft-local
+```
+
 ## 双分支移除与交租预测
 
 详见 [训练和评测说明](RENT_BUDGET.md)。以下命令从仓库已有的 u8850 生成独立的新架构断点，也可以把输入替换为其他采用 capacity-v1 的完整断点。旧断点直接续训会保留旧架构。

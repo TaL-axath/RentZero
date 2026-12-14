@@ -82,6 +82,8 @@ def backward_piece(model,b,y,config,taus,weight,denoms,dtype,compact,scale):
             config.get('toggle_gate_entropy_coefficient',.0001),config.get('toggle_conditional_entropy_coefficient',.002),
             model.board_kinds if model.board_gate is not None else (),distribution=distribution,sample_entropy=h)
     else:bonus=(y['entropy_coefficient']*h).mean()
+    if getattr(model,'symbol_gate',None) is not None:
+        bonus=bonus+model.symbol_gate.entropy_correction(out['logits'],distribution.probs,b,y['entropy_coefficient'])
     head=getattr(model,'removal_timing',None)
     if head is not None:
         from removal_policy import timing_entropy_correction

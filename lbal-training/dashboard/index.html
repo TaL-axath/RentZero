@@ -273,6 +273,20 @@ if(finite(t.effective_epochs)){
   ['触发早停的批次 KL',finite(t.rejected_kl)?t.rejected_kl.toFixed(5):'—'],
   ['梯度更新 / 计算批次',num(t.optimizer_steps)+' / '+num(t.ppo_microbatches)]);
 }
+if(c.model?.symbol_gate){
+ const recent=d.train.filter(r=>r.symbol_gate===c.model.symbol_gate).slice(-50);
+ const ev=(d.expanded||[]).filter(r=>r.draft_by_size && Object.keys(r.draft_by_size).length).at(-1);
+ const rates=(rows,key)=>{
+  const counts=['pick','skip','reroll'].map(kind=>rows.reduce((sum,r)=>sum+(r.draft_by_size?.[key]?.[kind]||0),0));
+  const n=counts.reduce((s,x)=>s+x,0);
+  return n?counts.map(x=>pct(x/n)).join(' / ')+' · '+num(n)+' 次':'—';
+ };
+ diagnostics.push(['可跳过的符号选择 · 重掷后另计','拿牌 / 跳过 / 重掷']);
+ for(const [key,label] of [['under','<20'],['normal','20–24'],['large','≥25']]){
+  diagnostics.push(['库存 '+label+' · 近 '+recent.length+' 轮',rates(recent,key)]);
+  if(ev)diagnostics.push(['库存 '+label+' · 独评 u'+ev.update,rates([ev],key)]);
+ }
+}
 if(c.model?.action_rent){
  const scored=d.train.filter(r=>Number.isFinite(r.action_rent_brier)).slice(-50);
  if(scored.length){

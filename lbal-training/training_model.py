@@ -218,6 +218,11 @@ class PolicyValueNet(nn.Module):
             nn.init.zeros_(self.action_rent[-1].weight)
             nn.init.zeros_(self.action_rent[-1].bias)
 
+        self.symbol_gate=None
+        if config.get('symbol_gate'):
+            from symbol_policy import SymbolGate
+            self.symbol_gate=SymbolGate(d,encoder,self.policy[0],config['symbol_gate'])
+
     def forward(self,batch,*,encoder_dtype=None,compact_attributes=False,predict_rent=False):
         b=batch
         if compact_attributes:
@@ -289,6 +294,8 @@ class PolicyValueNet(nn.Module):
             operation &= b['policy_head'][:,None]==2
             logits=torch.where(operation,self.item_operation_policy(z).squeeze(-1),logits)
         logits=logits.masked_fill(~b['action_mask'],-1e9)
+        if self.symbol_gate is not None:
+            logits=self.symbol_gate(b,g,x,z,logits,valid if self.item_operation_policy is None else None)
         if self.toggle_gate is not None:
             logits=toggle_policy_logits(logits,self.toggle_gate(g),b['action_kinds']==self.toggle_kind,b['action_mask'])
         if self.board_gate is not None:

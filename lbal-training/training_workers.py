@@ -47,6 +47,14 @@ def compact(encoder,obs):
     return state
 
 
+def draft_band(obs):
+    """Pre-action size for optional symbol offers with a legal pick and skip."""
+    if (obs['decision_context']['offer_kind']!='symbols' or 'skip' not in obs['actions']
+        or not any(a.startswith('pick:') for a in obs['actions'])):return None
+    n=len(obs['symbols'])
+    return 'under' if n<20 else 'large' if n>=25 else 'normal'
+
+
 class Actor:
     def __init__(self,seed,config):
         self.rng=random.Random(seed);self.env=PureDecisionEnv();self.encoder=StateEncoder();self.config=config
@@ -181,6 +189,7 @@ class Actor:
     def step(self,action,plan):
         self.board_events=[]
         removal=None
+        draft=draft_band(self.obs) if self.config.get('model',{}).get('symbol_gate') else None
         if (self.config.get('model',{}).get('removal_timing') and (action=='spin' or action.startswith('remove:'))
                 and any(a.startswith('remove:') for a in self.obs['actions'])):
             n=len(self.obs['symbols'])
@@ -205,6 +214,7 @@ class Actor:
         result=dict(next_state,rewards=rewards,done=done,episode=episode,income=first_income,rent_event=rent_event)
         if self.board_events:result['board_events']=self.board_events
         if removal:result['removal_decision']=removal
+        if draft:result['draft_band']=draft
         return result
 
 

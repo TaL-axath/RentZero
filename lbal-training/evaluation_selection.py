@@ -1,6 +1,6 @@
 """Evaluation-only draft audit. Rates count legal decision opportunities, not slots."""
 from collections import Counter,defaultdict
-from training_workers import Actor
+from training_workers import Actor,draft_band
 from pure_items import CATALOG
 
 
@@ -8,6 +8,7 @@ class SymbolSelection:
     def __init__(self):
         self.counts=defaultdict(Counter)
         self.actions=Counter()
+        self.by_size=defaultdict(Counter)
 
     def observe(self,obs,action):
         if obs['decision_context']['offer_kind']!='symbols':return
@@ -16,6 +17,8 @@ class SymbolSelection:
         offered=Counter(c['type'] for c in cards)
         chosen=next((c['type'] for c in cards if action==f"pick:{c['slot']}"),None)
         forced=sum(a in ('skip','reroll') or a.startswith('pick:') for a in obs['actions'])==1
+        band=draft_band(obs)
+        if band:self.by_size[band]['pick' if chosen else action]+=1
         self.actions['decisions']+=1
         self.actions['forced_decisions']+=forced
         self.actions['picked' if chosen else action]+=1
@@ -39,7 +42,7 @@ class SymbolSelection:
             row['optional_pick_rate']=(c['picked']-c['forced_picked'])/n if n else None
             groups[str(meta['rarity'])].append(row)
         for rows in groups.values():rows.sort(key=lambda r:(-r['picked'],-r['offered'],r['symbol']))
-        return dict(version=1,denominator='Legal symbol decision opportunities; duplicate slots count once per symbol per decision. Each reroll creates a new opportunity. Unseen symbols have null rates.',actions=dict(self.actions),by_rarity=dict(groups))
+        return dict(version=1,denominator='Legal symbol decision opportunities; duplicate slots count once per symbol per decision. Each reroll creates a new opportunity. Unseen symbols have null rates.',actions=dict(self.actions),by_size=dict(self.by_size),by_rarity=dict(groups))
 
 
 class SelectionActor(Actor):

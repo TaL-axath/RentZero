@@ -172,6 +172,7 @@ def evaluate(model,encoder,config,device,progress=None):
         reports.append(dict(floor=floor,wins=wins,episodes=count,win_rate=wins/count,confidence95=wilson(wins,count),boss_entry_rate=entered/count,boss_win_rate=wins/entered if entered else None,mean_rent_paid=sum(e['rent_paid'] for e in episodes)/count,
                             rent_survival=[sum(e['rent_paid']>=r for e in episodes)/count for r in range(1,13)],seed_base=config['eval_seed_base'],environment_seed_offset=config.get('eval_environment_seed_offset',1_000_000_000),seeds=[e['seed'] for e in episodes],policy='greedy',unlocked=True,origin='normal'))
         reports[-1]['symbol_selection']=selection.report()
+        reports[-1]['draft_by_size']=dict(selection.by_size)
         if forecast:reports[-1]['rent_audit']=combine(episodes)
         if config.get('board_specialist'):
             reports[-1].update(board_specialist=config['board_specialist'],board_by_item=board_report(episodes))
@@ -450,6 +451,8 @@ def train(config,run_dir,resume=None,stop_at=None):
                 record.update(removal_timing=config['model']['removal_timing'],removal_by_size=batch['removal_by_size'])
             if config['model'].get('action_rent'):
                 record['action_rent_label_fraction']=float(target_arrays['action_rent_mask'].mean())
+            if config['model'].get('symbol_gate'):
+                record.update(symbol_gate=config['model']['symbol_gate'],draft_by_size=batch['draft_by_size'])
             record['kl_mode']='full-action' if config.get('exact_action_kl',False) else 'sampled-action'
             record['old_policy_bytes']=target_arrays['old_policy'].nbytes if 'old_policy' in target_arrays else 0
             record.update(ppo_batching=batching,ppo_microbatches=pieces,ppo_samples_used=accepted,

@@ -69,6 +69,7 @@ def aggregate(parts,blob,digest):
     for p in sorted(parts,key=lambda x:x['offset']):
         if p['offset']!=len(episodes) or p['sha256']!=digest:raise ValueError('Invalid shard')
         episodes.extend(p['episodes']);s=p['selection'];audit.actions.update(s['actions'])
+        for band,counts in s.get('by_size',{}).items():audit.by_size[band].update(counts)
         for group in s['by_rarity'].values():
             for row in group:
                 audit.counts[row['symbol']].update({k:v for k,v in row.items() if type(v)==int})
@@ -79,7 +80,7 @@ def aggregate(parts,blob,digest):
         expected.add(cfg['eval_environment_seed_offset']+rng.randrange(500000000))
     if len(expected)!=n or expected!=set(seeds):raise ValueError('Seed coverage mismatch')
     wins=sum(e['won'] for e in episodes);entered=sum(e['boss_entered'] for e in episodes)
-    extra={}
+    extra={'draft_by_size':dict(audit.by_size)}
     if cfg['model'].get('action_rent'):
         from rent_audit import combine
         extra['rent_audit']=combine(episodes)
