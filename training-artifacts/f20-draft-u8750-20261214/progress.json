@@ -1,5 +1,5 @@
 {
-  "training_update": 9430,
+  "training_update": 9588,
   "best_update": 8750,
   "completed_evaluations": [
     {
@@ -85,6 +85,24 @@
       "wins": 492,
       "episodes": 1000,
       "win_rate": 0.492
+    },
+    {
+      "update": 9450,
+      "wins": 484,
+      "episodes": 1000,
+      "win_rate": 0.484
+    },
+    {
+      "update": 9500,
+      "wins": 469,
+      "episodes": 1000,
+      "win_rate": 0.469
+    },
+    {
+      "update": 9550,
+      "wins": 487,
+      "episodes": 1000,
+      "win_rate": 0.487
     }
   ]
 }
