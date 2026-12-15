@@ -1,0 +1,161 @@
+{
+  "name": "f20-stable-u10200-20261215",
+  "purpose": "training",
+  "seed": 20261229,
+  "device": "cuda",
+  "cpu_threads": 2,
+  "num_envs": 64,
+  "workers": 16,
+  "rollout_steps": 256,
+  "updates": 12000,
+  "minibatch_size": 512,
+  "minibatch_token_budget": 65536,
+  "ppo_epochs": 4,
+  "model": {
+    "width": 128,
+    "layers": 5,
+    "heads": 4,
+    "ff_width": 512,
+    "relation_dim": 44,
+    "relation_sha256": "6c5507e32edff5a36e7ae0419fc0434e1c2beb9ffa612effbeb502764cb5badc",
+    "economic_dim": 28,
+    "economic_sha256": "49788b26e5cfb294adafa3d5af577f7b49f46c71bf9bb24574c95d129395e215",
+    "toggle_gate_prior": 0.001,
+    "item_control_scope": "economic-item-controls-v1",
+    "candidate_slot_mode": "shared-middle-v1",
+    "state_profile": "lean-f20-v2",
+    "board_controller": "board-delta-v1",
+    "essence_timing": "gain-v1",
+    "removal_timing": {
+      "version": "capacity-v2",
+      "within": 0.02,
+      "over": 0.9
+    },
+    "rent_budget": "budget-v1",
+    "action_rent": "selected-v1",
+    "symbol_gate": "draft-v1"
+  },
+  "learning_rate": 1.2e-05,
+  "final_learning_rate": 1.2e-05,
+  "adam_eps": 1e-05,
+  "weight_decay": 0.0001,
+  "gamma": 1.0,
+  "gae_lambda": 0.99,
+  "clip_ratio": 0.2,
+  "target_kl": 0.02,
+  "kl_stop_multiplier": 1.5,
+  "max_grad_norm": 0.5,
+  "value_coefficient": 0.5,
+  "rent_aux_coefficient": 0.1,
+  "income_aux_coefficient": 0.05,
+  "entropy_start": 0.004,
+  "entropy_end": 0.004,
+  "rent_weight": 0.0,
+  "boss_weight": 0.0,
+  "shaping_hold_updates": 0,
+  "shaping_zero_update": 1,
+  "curriculum": [
+    {
+      "from_update": 1,
+      "floors": [
+        20
+      ],
+      "weights": [
+        1
+      ]
+    }
+  ],
+  "eval_every": 50,
+  "eval_episodes_per_floor": 500,
+  "eval_floors": [
+    20
+  ],
+  "eval_seed_base": 900000000,
+  "eval_environment_seed_offset": 1000000000,
+  "checkpoint_every": 5,
+  "max_episode_actions": 10000,
+  "eval_batch_size": 32,
+  "environment_seed_offset": 62000000000,
+  "experiment": {
+    "name": "stable-ppo-v1",
+    "source_run": "f20-draft-unlocked-u9100-20261214",
+    "source_update": 10200,
+    "source_win_rate": 0.565,
+    "source_episodes": 1000,
+    "source_commit": "9bb691ecb24a0fe31eeb5fd43f1f1d5630960dc4"
+  },
+  "entropy_schedule": [],
+  "array_only_ipc": true,
+  "rollout_tensor_cache": true,
+  "rollout_cache_max_mb": 2048,
+  "state_curriculum": null,
+  "canonical_item_toggles": true,
+  "cpu_affinity": null,
+  "eval_min_win_rate": null,
+  "disable_item_toggles": false,
+  "item_toggle_mask_from_update": 627,
+  "direct_array_encoding": true,
+  "feature_fastpaths_from_update": 675,
+  "state_entropy_schedule": [
+    {
+      "from_rent_paid": 0,
+      "coefficient": 0.008
+    },
+    {
+      "from_rent_paid": 4,
+      "coefficient": 0.005
+    },
+    {
+      "from_rent_paid": 8,
+      "coefficient": 0.003
+    }
+  ],
+  "rollout_cache_reclaim_memory": true,
+  "native_hotspots": true,
+  "item_control_entropy": true,
+  "toggle_gate_entropy_coefficient": 5e-05,
+  "toggle_conditional_entropy_coefficient": 0.001,
+  "board_operation_training": false,
+  "state_item_toggle_mask": "context-toggle-v1",
+  "positive_essence_policy": "always-on-61-v1",
+  "async_sampling": true,
+  "sampler_device": "cuda",
+  "async_kl_samples": 1024,
+  "training_guard": {
+    "enabled": false
+  },
+  "layer_lr_scales": {
+    "base": 0.5,
+    "added": 1.5,
+    "heads": 1.0
+  },
+  "parent_sha256": "13c3abd98ce949182018a5420cb59eb64c184907c6eaefb95e8631db6e3726f0",
+  "save_eval_checkpoints": true,
+  "learner_precision": "fp16",
+  "compact_rollout": true,
+  "background_eval_workers": 4,
+  "shared_ipc": true,
+  "sampler_fp16": true,
+  "sampler_compact": true,
+  "background_eval_episodes": 1000,
+  "background_eval_batch_size": 24,
+  "background_eval_compact": true,
+  "board_specialist": {
+    "version": "board-delta-v1",
+    "step": 1950,
+    "sha256": "dd4585f96335f0834d2717e4bb9088b4ef554e10491b800b79783844572dbd2a",
+    "source_update": 8665,
+    "objective": "income-only-paired-v2"
+  },
+  "ppo_batching": "logical-v1",
+  "exact_action_kl": true,
+  "fused_adamw": true,
+  "removal_gate_entropy_coefficient": {
+    "within": 0.001,
+    "over": 0.003
+  },
+  "action_rent_coefficient": 0.05,
+  "packed_encoder_padded_limit": 131072,
+  "behavior_kl_coefficient": 0.1,
+  "win_value_lambda": 0.997
+}

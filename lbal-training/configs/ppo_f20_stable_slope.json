@@ -1,0 +1,11 @@
+{
+  "extends": "ppo_f20_stable_u10200.json",
+  "layer_lr_from_update": 10567,
+  "layer_lr_scales": {
+    "input_first": 0.3333333333333333,
+    "second": 0.4166666666666667,
+    "base": 0.5,
+    "added": 1.5,
+    "heads": 1.0
+  }
+}

@@ -22,7 +22,7 @@ def check(path):
         if n==16384:assert len(groups)==64
     ck=torch.load(path,weights_only=True,map_location='cpu')
     # This fixture perturbs sampled log probabilities, not the full policy.
-    cfg=dict(ck['config'],native_hotspots=False,exact_action_kl=False);enc=StateEncoder()
+    cfg=dict(ck['config'],native_hotspots=False,exact_action_kl=False,behavior_kl_coefficient=0.);enc=StateEncoder()
     m=PolicyValueNet(enc,cfg['model'])
     m.load_state_dict(ck['model'])
     actor=Actor(9819,cfg);plan=dict(floors=[20],weights=[1])

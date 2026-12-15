@@ -1,0 +1,9 @@
+{
+  "extends": "ppo_f20_stable_slope.json",
+  "name": "f20-stable-remote-u10200-20261215",
+  "layer_lr_from_update": 10201,
+  "workers": 12,
+  "native_hotspots": false,
+  "updates": 20000,
+  "environment_seed_offset": 63000000000
+}

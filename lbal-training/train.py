@@ -75,6 +75,26 @@ def gae(rewards,values,dones,last_values,gamma,lam):
     return advantages,advantages+values
 
 
+def return_settings(config):
+    beta=config.get('behavior_kl_coefficient',0.)
+    if not math.isfinite(beta) or beta<0 or (beta and not config.get('exact_action_kl')):
+        raise ValueError('Behavior KL penalty requires a nonnegative coefficient and exact_action_kl')
+    if beta and config.get('ppo_batching')!='logical-v1':
+        raise ValueError('Behavior KL penalty requires logical-v1 PPO batching')
+    win_lambda=config.get('win_value_lambda',config['gae_lambda'])
+    if not 0<=win_lambda<=1:raise ValueError('win_value_lambda must be in [0,1]')
+    return beta,win_lambda
+
+
+def rollout_targets(rewards,values,dones,last_values,gamma,lam,win_lambda):
+    # The actor keeps the behavior-policy GAE. Only the win critic gets the
+    # longer lambda-return. Never join episodes or assume a win at truncation.
+    adv,targets=gae(rewards,values,dones,last_values,gamma,lam)
+    if win_lambda!=lam:
+        _,win=gae(rewards[...,:1],values[...,:1],dones,last_values[...,:1],gamma,win_lambda)
+        targets[...,:1]=win
+    return adv,targets
+
 
 def auxiliary_targets(results):
     tmax=len(results);n=len(results[0]);rent=np.zeros((tmax,n),np.float32);income=rent.copy();rm=np.zeros_like(rent,dtype=bool);im=rm.copy()
@@ -191,6 +211,7 @@ def scheduled_entropy(config,update):
 
 def train(config,run_dir,resume=None,stop_at=None):
     config=dict(config,model=training_model_config(config['model']))
+    beta,win_lambda=return_settings(config)
     if config.get('cpu_affinity') is not None:
         cpus=config['cpu_affinity']
         if not cpus or any(type(c) is not int or c<0 or c>=os.cpu_count() for c in cpus):
@@ -238,6 +259,9 @@ def train(config,run_dir,resume=None,stop_at=None):
             config=bind(config,blob['config'])
         if blob['schema_sha256']!=encoder.fingerprint or not resume_compatible(blob['config']['model'],config['model']):raise ValueError('Checkpoint schema/model mismatch')
         model.load_state_dict(blob['model']);optimizer.load_state_dict(blob['optimizer']);start_update=blob['update']+1;steps=blob['steps'];best_score=blob['best_score'];elapsed_prior=blob.get('elapsed_seconds',0.)
+        # The parallel evaluator ranks expanded snapshots separately from core.
+        if config.get('background_eval_workers') and blob.get('best_score_episodes',500)!=500:
+            best_score=-1.
         restored_policy_version=blob.get("policy_version",start_update-1);restored_optimizer_steps=blob.get("optimizer_steps_total",0)
         del blob
         if start_update>config['updates']:raise ValueError('Increase --updates beyond the resumed checkpoint update')
@@ -359,7 +383,7 @@ def train(config,run_dir,resume=None,stop_at=None):
             last_values=batch['last_values']
             collection_seconds=batch['collection_seconds']
             rewards=np.asarray(reward_rows);values=np.asarray(value_rows);dones=np.asarray(done_rows)
-            component_adv,returns=gae(rewards,values,dones,last_values,config['gamma'],config['gae_lambda'])
+            component_adv,returns=rollout_targets(rewards,values,dones,last_values,config['gamma'],config['gae_lambda'],win_lambda)
             advantages=(component_adv*weights).sum(-1).reshape(-1);advantages=(advantages-advantages.mean())/(advantages.std()+1e-8)
             actions_np=np.asarray(action_rows).reshape(-1);old_logps=np.asarray(logps).reshape(-1);targets=returns.reshape(-1,3)
             rent_y,rent_mask,income_y,income_mask=auxiliary_targets(results)
@@ -454,6 +478,10 @@ def train(config,run_dir,resume=None,stop_at=None):
             if config['model'].get('symbol_gate'):
                 record.update(symbol_gate=config['model']['symbol_gate'],draft_by_size=batch['draft_by_size'])
             record['kl_mode']='full-action' if config.get('exact_action_kl',False) else 'sampled-action'
+            if beta or win_lambda!=config['gae_lambda']:
+                record.update(behavior_kl_coefficient=beta,win_value_lambda=win_lambda,
+                              terminal_in_rollout_fraction=float(np.maximum.accumulate(dones[::-1],axis=0).mean()),
+                              win_target_shift_mae=float(np.abs(returns[...,0]-(component_adv[...,0]+values[...,0])).mean()))
             record['old_policy_bytes']=target_arrays['old_policy'].nbytes if 'old_policy' in target_arrays else 0
             record.update(ppo_batching=batching,ppo_microbatches=pieces,ppo_samples_used=accepted,
                           first_pass_coverage=first_pass_samples/sample_count,effective_epochs=accepted/sample_count,

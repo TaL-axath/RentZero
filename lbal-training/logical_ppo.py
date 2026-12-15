@@ -4,12 +4,17 @@ import torch
 from item_control_training import auxiliary_losses,item_control_entropy
 
 
+def behavior_kl(old,new,legal):
+    """Forward KL with a frozen behavior distribution, differentiable in new."""
+    old=old.detach()[:,:new.shape[1]].float()
+    delta=(old-new.float()).masked_fill(~legal,0.)
+    return (old.exp()*delta).sum(1).clamp_min(0.)
+
+
 @torch.no_grad()
 def action_kl(old,new,legal):
-    """KL(behavior || current) per state over all legal actions in float32."""
-    old=old[:,:new.shape[1]].float()
-    delta=(old-new.float()).masked_fill(~legal,0.)
-    return (old.exp()*delta).sum(1).clamp_min_(0.)
+    """Guard-only callers need no gradient graph."""
+    return behavior_kl(old,new,legal)
 
 
 def split_for_memory(ids,lengths,budget):
@@ -68,7 +73,10 @@ def backward_piece(model,b,y,config,taus,weight,denoms,dtype,compact,scale):
     distribution=torch.distributions.Categorical(logits=out['logits'],validate_args=False)
     log_ratio=distribution.log_prob(y['actions'])-y['logps']
     ratio=log_ratio.exp()
-    if config.get('exact_action_kl',False):
+    beta=config.get('behavior_kl_coefficient',0.)
+    if beta:
+        kl=behavior_kl(y['old_policy'],distribution.logits,b['action_mask']).mean()
+    elif config.get('exact_action_kl',False):
         kl=action_kl(y['old_policy'],distribution.logits,b['action_mask']).mean()
     else:kl=((ratio-1)-log_ratio).mean()
     adv=y['advantages'];clip=config['clip_ratio']
@@ -90,6 +98,8 @@ def backward_piece(model,b,y,config,taus,weight,denoms,dtype,compact,scale):
         bonus=bonus+timing_entropy_correction(out['logits'],distribution.probs,b,head,
             y['entropy_coefficient'],config['removal_gate_entropy_coefficient'])
     loss=weight*(policy+config['value_coefficient']*value-bonus)+config['rent_aux_coefficient']*rent+config['income_aux_coefficient']*income+config.get('survival_aux_coefficient',0.)*survival
+    if beta:
+        loss=loss+weight*beta*kl
     if forecast:
         mask=y['action_rent_mask']
         den=denoms[3] if denoms is not None else mask.sum().clamp_min(1)
