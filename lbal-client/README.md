@@ -4,7 +4,7 @@
 
 这两项估计来自独立训练的局面交租头和通关价值头，可能互相矛盾。它们适合观察局势变化，无法直接衡量某次操作的因果影响。
 
-推荐部署 [五层 u8850](../training-artifacts/f20-depth5-unlocked-u8850-20261214/README.md)，检查点内置第 1950 步棋盘模型。客户端固定使用部署时选定的权重。
+本例采用 [五层 u11335](../training-artifacts/f20-mixed-u11285-20261215/README.md)，F20 千局独立评测通关 602 局。检查点内置第 1950 步棋盘模型。客户端仅需 best.pt，固定使用部署时选定的权重。现有部署保持原版本。
 
 普通换位器和油壶按预估增收决定操作或跳过，显示的 100% 表示确定性决策。精华由主模型输出使用建议目标和跳过的概率。浮窗只显示这两项，记录仍包含所有合法目标。移除先以移除总概率与旋转等动作比较，决定移除后再推荐具体目标。绿色标记跟随两层决策，单个移除目标概率可能低于旋转概率。
 
@@ -33,7 +33,7 @@ Steam 属性 → 通用 → 启动选项设置为（替换为部署目录的绝�
 
 ```powershell
 python lbal-client/deploy.py `
-  --checkpoint "training-artifacts/f20-depth5-unlocked-u8850-20261214/u8850.pt" `
+  --checkpoint "training-artifacts/f20-mixed-u11285-20261215/best.pt" `
   --destination "work/client-advisor" `
   --game-exe "D:/SteamLibrary/steamapps/common/Luck be a Landlord/Luck be a Landlord.exe"
 powershell -NoProfile -ExecutionPolicy Bypass -File work/client-advisor/launch.ps1 -CheckOnly
@@ -72,7 +72,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File work/client-advisor/launch.p
 
 ## 换位、重转与物品开关（2026-12-10）
 
-换位器、油壶及两者精华现已接入。收益结算前读取可见的 4×5 棋盘，浮窗列出换位的两格坐标与符号、重转的列以及跳过概率。行、列均从左上角按 1 开始。u8850 浮窗显示推荐目标和跳过两项，支持拖动和按 F6 显隐。动作概率保留一位小数。
+换位器、油壶及两者精华现已接入。收益结算前读取可见的 4×5 棋盘，浮窗列出换位的两格坐标与符号、重转的列以及跳过概率。行、列均从左上角按 1 开始。浮窗显示推荐目标和跳过两项，支持拖动和按 F6 显隐。动作概率保留一位小数。
 
 旋转阶段，模型支持的启用/关闭和主动消耗与旋转共同显示在浮窗中。沿用训练中的纯增益物品过滤、场景条件过滤及同类物品连续开关限制，避免与训练动作集合不一致。原生不允许的时点不生成开关动作。信用卡及其精华的多候选选择继续使用独立浮窗；普通三选一保留卡框内部概率。
 

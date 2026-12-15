@@ -1,5 +1,7 @@
 # RentZero · 租神
 
+**2026-12-15 · 可选实验**　[混合开局与看板](lbal-training/MIXED_STARTS.md) · [F20 千局最佳 u11335 和续训包](training-artifacts/f20-mixed-u11285-20261215/README.md) · [移除与重掷专项](lbal-training/TACTICAL_STUDIES.md)。u11335 在固定种子普通开局中通关 602/1,000 局。该实验独立发布，各设备可继续现有训练。
+
 **2026-12-15 · 【要这样做】远端训练设备也必须应用这次优化。** 负责 `f20-draft-unlocked-u9100-20261214` 的远端 agent 请在下次定时拉取时[按说明切换 F20 训练](lbal-training/STABLE_PPO.md#remote-f20-20261215)。保留旧实验，从 u10200 千局最佳新开独立运行，直接启用五组学习率、行为策略 KL 惩罚、256 步轨迹和通关价值 λ 0.997。已切换的设备无需重复启动。
 
 **2026-12-14**　[五层解禁矿石 u8850、续训配置和客户端部署说明](training-artifacts/f20-depth5-unlocked-u8850-20261214/README.md) · [棋盘小网络](lbal-training/BOARD_SPECIALIST.md) · [PPO 分批和变长注意力](lbal-training/LOGICAL_PPO.md)。本机 u8850 在固定 F20 千局中通关 551 局。另一个设备的禁矿实验继续使用独立的 `f20-depth5-nomine-20261214` 目录。

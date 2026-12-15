@@ -1,0 +1,38 @@
+{
+  "games": 1280,
+  "policies": {
+    "eval-u8850": 320,
+    "eval-u10200": 320,
+    "eval-u11000": 320,
+    "paused-u11285": 320
+  },
+  "total": 19101,
+  "counts": {
+    "history": 6130,
+    "weak": 5043,
+    "explore": 5917,
+    "cash": 2011
+  },
+  "unique_natural": 16772,
+  "early": {
+    "history": 1275,
+    "weak": 762,
+    "explore": 1276
+  },
+  "weak_coverage": 0.7155555555555555,
+  "weak_solvency": 1.3575,
+  "exploration_drafts": 60550,
+  "exploration_changes": 12563,
+  "pool_sha256": "09b020ab845ec17f87abc3c0199710d9c3df2157351afe22e3156673bac316a0",
+  "cash_sources": 375,
+  "shares": {
+    "normal": 0.2,
+    "history": 0.3,
+    "explore": 0.2,
+    "weak": 0.2,
+    "cash": 0.1
+  },
+  "source_pool_sha256": "e5640fde9fcf6e69585eeef971553c92743c3c560c2e995f39083bf018b2c4c6",
+  "source_environment_sha256": "3875ccf0ec3c1d3f3b1259bc354683990d8247123df07d59dda9e1e17dc1bb7f",
+  "environment_sha256": "5df253ebe51a0c7ec6b3ef22e441b31ff51247c6bc4ff23f937fc73d6e86d10a"
+}

@@ -1,0 +1,29 @@
+{
+  "run": "f20-mixed-u11285-20261215",
+  "checkpoint": "best.pt",
+  "sha256": "a38d3151a1905be0dc78110d931bf270cf238002bc21114db7a7e62117d3013a",
+  "evaluation_snapshot_sha256": "29c3bfb675810f51174949b1556b588b8b3525744988179ee178d3c203ff2c01",
+  "update": 11335,
+  "steps": 168095744,
+  "optimizer_steps_total": 1126412,
+  "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
+  "floor": 20,
+  "policy": "greedy",
+  "origin": "normal",
+  "unlocked": true,
+  "wins": 602,
+  "episodes": 1000,
+  "win_rate": 0.602,
+  "resume_config": "config.json",
+  "board_specialist": {
+    "version": "board-delta-v1",
+    "step": 1950,
+    "sha256": "dd4585f96335f0834d2717e4bb9088b4ef554e10491b800b79783844572dbd2a",
+    "source_update": 8665,
+    "objective": "income-only-paired-v2"
+  },
+  "pool_archive": "starts.zip",
+  "pool_archive_sha256": "bd2b910d1fcc857887c15118fee5bef522913d31dab836654571d51f8496e1f3",
+  "pool_sha256": "09b020ab845ec17f87abc3c0199710d9c3df2157351afe22e3156673bac316a0",
+  "training_commit": "81569f1db67e8f9f433ce2a4c1f0272de4a498b0"
+}
