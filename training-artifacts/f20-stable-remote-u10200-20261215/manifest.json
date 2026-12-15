@@ -1,0 +1,67 @@
+{
+  "run": "f20-stable-remote-u10200-20261215",
+  "source_commit": "b11605b89b7a2ec148033b26dc0551eb38be74df",
+  "floor": 20,
+  "no_mining": false,
+  "latest": {
+    "update": 10260,
+    "steps": 150482944,
+    "policy_version": 10249,
+    "optimizer_steps_total": 989169,
+    "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
+    "file": "latest.pt",
+    "sha256": "6a44cf2fa61061fee304321134289fed7f0846d19ca72559f9daaedbe922d0f2"
+  },
+  "best": {
+    "update": 10200,
+    "steps": 149499904,
+    "policy_version": 10189,
+    "optimizer_steps_total": 981489,
+    "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
+    "file": "best-1000.pt",
+    "sha256": "be7296e5c7fe0de4fddfbd975ad1d56b2438742e8c557479608576e0b89b1b40",
+    "episodes": 1000,
+    "wins": 564,
+    "win_rate": 0.564,
+    "checkpoint_sha256": "13c3abd98ce949182018a5420cb59eb64c184907c6eaefb95e8631db6e3726f0"
+  },
+  "evaluations": [
+    {
+      "update": 10200,
+      "wins": 564,
+      "episodes": 1000,
+      "win_rate": 0.564,
+      "boss_entry_rate": 0.679,
+      "boss_win_rate": 0.8306332842415317,
+      "checkpoint_sha256": "13c3abd98ce949182018a5420cb59eb64c184907c6eaefb95e8631db6e3726f0"
+    }
+  ],
+  "config_sha256": "f942057cdd1a96bf4d3a1b67d144d8aff648f292fc3a80b50e850f8b06da3f9f",
+  "logged_at": "2026-12-15T07:44:34.012088+00:00",
+  "applied": {
+    "applied_commit": "b11605b89b7a2ec148033b26dc0551eb38be74df",
+    "run": "f20-stable-remote-u10200-20261215",
+    "parent_sha256": "13c3abd98ce949182018a5420cb59eb64c184907c6eaefb95e8631db6e3726f0",
+    "parent_update": 10200,
+    "first_successful_update": 10201,
+    "first_optimizer_steps_total": 981617,
+    "layer_learning_rates": {
+      "input_first": 4e-06,
+      "second": 5e-06,
+      "base": 6e-06,
+      "added": 1.8e-05,
+      "heads": 1.2e-05
+    },
+    "kl_mode": "full-action",
+    "behavior_kl_coefficient": 0.1,
+    "win_value_lambda": 0.997,
+    "gae_lambda": 0.99,
+    "num_envs": 64,
+    "rollout_steps": 256,
+    "workers": 12,
+    "minibatch_size": 512,
+    "native_hotspots": false,
+    "background_eval_episodes": 1000,
+    "environment_seed_offset": 63000000000
+  }
+}
