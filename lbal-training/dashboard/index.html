@@ -72,10 +72,24 @@
 </style></head><body>
 <header><div><div class="eyebrow">LBAL / LEARNING OBSERVATORY</div><h1>RentZero · 租神训练场</h1></div><div class="toolbar"><select id="runs" aria-label="选择训练运行"><option>正在读取运行…</option></select><button id="pause">暂停刷新</button><button id="export">导出指标</button></div></header>
 <main><div class="statusline"><div><span id="state" class="pill">等待连接</span> <span id="machine">本地训练日志</span></div><div id="fresh">每 3 秒自动更新</div></div><div id="notice" class="banner">尚无训练结果时，图表保持为空，不生成示例数据。</div>
-<div class="cards"><div class="card"><div class="label" id="evalLabel">独立评测通关率 · F20 · 原 500 局</div><div class="value" id="evalWin">—</div><div class="note" id="evalNote">等待独立评测</div></div><div class="card"><div class="label">训练采样通关率</div><div class="value" id="trainWin">—</div><div class="note" id="trainNote">最近 200 个完整对局</div></div><div class="card"><div class="label">策略决策样本</div><div class="value" id="steps">—</div><div class="note" id="stepsNote">包含学习更新前的采样</div></div><div class="card"><div class="label" id="speedLabel">采样速度 · 决策 / 秒</div><div class="value" id="speed">—</div><div class="note" id="speedNote">包含状态编码与环境执行</div></div></div>
+<div class="cards"><div class="card"><div class="label" id="evalLabel">独立评测通关率 · F20</div><div class="value" id="evalWin">—</div><div class="note" id="evalNote">等待独立评测</div></div><div class="card"><div class="label">训练采样通关率</div><div class="value" id="trainWin">—</div><div class="note" id="trainNote">最近 200 个完整对局</div></div><div class="card"><div class="label">策略决策样本</div><div class="value" id="steps">—</div><div class="note" id="stepsNote">包含学习更新前的采样</div></div><div class="card"><div class="label" id="speedLabel">采样速度 · 决策 / 秒</div><div class="value" id="speed">—</div><div class="note" id="speedNote">包含状态编码与环境执行</div></div></div>
 <a id="boardJump" hidden href="#board"><strong>换位与重转 · 操作统计</strong><span id="boardJumpInfo"></span></a>
-<section id="bgPanel"  hidden class="panel" style="margin-top:18px"><h2>后台评测 · F20</h2><div id="bgRows"></div><progress style="width:100%;accent-color:#a8df8b" id="bgProgress" value="0"></progress><div class="sub">前 500 局沿用历史种子。每完成 25 局更新进度，全部完成后按相同局数比较最佳权重。</div></section>
-<section class="panel" style="margin-top:18px"><h2>稳定基准与退化保护</h2><div id="guardRows"></div></section>
+<section id="bgPanel"  hidden class="panel" style="margin-top:18px"><h2>后台评测 · F20</h2><div id="bgRows"></div><progress style="width:100%;accent-color:#a8df8b" id="bgProgress" value="0"></progress><div class="sub">每完成 25 局更新进度。通关率曲线和最佳权重只使用整轮结果。</div></section>
+<section id="mixedCourse" hidden class="panel" style="margin-top:18px">
+  <div class="sectiontop"><h2>混合开局实验</h2><strong id="mixedProgress"></strong></div>
+  <div id="mixedNote" class="sub"></div>
+  <div class="board-scroll"><table class="board-table">
+    <thead><tr><th>开局方式</th><th>设定概率</th><th>已结束局数</th><th>完局占比</th><th>决策占比</th><th>通过下一次交租</th><th>最终通关</th></tr></thead>
+    <tbody id="mixedRows"></tbody>
+  </table></div>
+  <div class="sub">各组起始租期不同，通关率只适合在同组内跟踪。低回合金组保留原始现金，扣现金组沿用压力局规则。独立评测全部正常开局。</div>
+</section>
+<section id="cashCourse" hidden class="panel" style="margin-top:18px">
+  <h2>交租压力训练</h2>
+  <div class="sub" id="cashNote"></div>
+  <div id="cashRows" class="metrics"></div>
+</section>
+<section hidden id="guardPanel" class="panel" style="margin-top:18px"><h2>稳定基准与退化保护</h2><div id="guardRows"></div></section>
 <div class="grid"><section class="panel eval-panel"><div class="sectiontop"><div><h2>独立评测 · 通关率</h2><div class="sub" id="evalCaption"></div></div><div id="evalLegend" class="legend"></div></div><div id="evalChart" class="chart"></div></section>
 <section class="panel stage-table">
   <div class="stage-tools"><h2>逐轮存活与死亡分布</h2><select id="stageSource" aria-label="存活和死亡统计样本"></select></div>
@@ -95,19 +109,31 @@
 <section class="panel"><h2>策略更新 · KL 与裁剪比例</h2><div class="sub" id="klMode">KL 超阈值时提前结束本轮 PPO 优化</div><div class="legend"><span style="--c:var(--green)">策略 KL</span><span style="--c:var(--gold)">裁剪比例</span></div><div id="klChart" class="chart"></div></section><section class="panel"><h2>探索与引导奖励</h2><div class="sub">进度奖励逐步退场，最终保留通关目标</div><div class="legend"><span style="--c:var(--green)">策略熵</span><span style="--c:var(--gold)">交租权重</span><span style="--c:var(--blue)">伤害权重</span></div><div id="entropyChart" class="chart"></div></section>
 <section class="panel"><h2>损失与辅助任务</h2><div class="sub">损失降低不等于通关率提高，需结合独立评测</div><div class="legend"><span style="--c:var(--green)">价值损失</span><span style="--c:var(--gold)">交租辅助</span><span style="--c:var(--blue)">收益辅助</span></div><div id="lossChart" class="chart"></div></section><section class="panel"><h2>当前配置与进度</h2><div id="configRows"></div><div class="progress"><i id="progress"></i></div><div id="progressText" class="tiny" style="margin-top:8px"></div></section></div>
 <section class="panel" style="margin-top:18px"><h2>运行诊断</h2><div class="metrics" id="diagnostics"></div></section>
-<details class="panel"><summary>完整训练配置与运行记录</summary><pre id="configJson"></pre><div id="error" class="failure"></div></details><footer>只读本地看板 · 127.0.0.1 · 日志追加后自动更新 · 不展示未来随机结果 · 短程联调和标定结果不代表模型强度</footer></main>
+<details class="panel"><summary>训练配置与运行记录</summary><pre id="configJson"></pre><div id="error" class="failure"></div></details><footer>只读本地看板 · 127.0.0.1 · 日志追加后自动更新 · 不展示未来随机结果 · 短程联调和标定结果不代表模型强度</footer></main>
 <script>
 const $=id=>document.getElementById(id),colors=['#a8df8b','#f1c776','#88bbeb','#c4a1d8'];let paused=false,data=null,selected=new URLSearchParams(location.search).get('run')||'',busy=false;
 const finite=x=>typeof x==='number'&&Number.isFinite(x),pct=(x,digits=1)=>finite(x)?(x*100).toFixed(digits)+'%':'—',num=x=>finite(x)?x.toLocaleString('zh-CN',{maximumFractionDigits:1}):'—',small=x=>finite(x)?x.toFixed(4):'—';
 function text(id,value){$(id).textContent=value}
 const boardNames=[['swapping_device','换位器'],['swapping_device_essence','换位器精华'],['oil_can','油壶'],['oil_can_essence','油壶精华']];
+// The evaluator still stores its intermediate prefix for compatibility.
+function evaluationSize(c) {
+  const n=c.background_eval_episodes||c.eval_episodes_per_floor;
+  return !n||n===500?1000:n;
+}
+function completedReports(d) {
+  const total=evaluationSize(d.config), byUpdate=new Map();
+  for(const r of [...(d.evaluation||[]),...(d.expanded||[])]) {
+    if(r.floor===20&&r.episodes===total)byUpdate.set(r.update,r);
+  }
+  return [...byUpdate.values()].sort((a,b)=>a.update-b.update);
+}
 function renderBoard(d){
  const expert=d.config?.board_specialist,timing=d.config?.model?.essence_timing;
  $('boardJump').hidden=$('board').hidden=!expert;
  if(!expert)return;
  const matches=r=>r.board_specialist?.sha256===expert.sha256 && (r.essence_timing||null)===(timing||null);
  const recent=d.train.filter(matches).slice(-50);
- const ev=(d.expanded||[]).filter(matches).at(-1);
+ const ev=d.reports.filter(matches).at(-1);
  const tbody=$('boardLiveRows');tbody.replaceChildren();
  let plays=0,skips=0;
  boardNames.forEach(([key,label],index)=>{
@@ -131,9 +157,10 @@ function renderBoard(d){
  text('boardLiveNote',windowText+' · 按预估增收统计精华跳过率 · '+(ev?'独立评测 u'+ev.update+' · '+num(ev.episodes)+' 局':'等待同版本独立评测'));
 }
 function renderBackground(d){
- const b=d.background||{},c=d.config||{},total=b.total||c.background_eval_episodes||1500;
- const ext=(d.expanded||[]).filter(x=>x.episodes===total),last=ext.at(-1),best=d.background_best?.expanded_by_size?.[total]||d.background_best?.expanded,core=d.background_best?.core;
- $('bgPanel').hidden=!b.state;if(!b.state)return;
+ const b=d.background||{},c=d.config||{},total=evaluationSize(c);
+ const ext=d.reports,last=ext.at(-1);
+ const best=ext.reduce((top,r)=>!top||r.win_rate>top.win_rate?r:top,null);
+ $('bgPanel').hidden=!b.state||b.total!==total;if($('bgPanel').hidden)return;
  const active=b.state==='running',done=b.done||0;
  $('bgProgress').max=total;$('bgProgress').value=done;
  const state=b.state==='retry'?'失败，等待重试':active?(b.age_seconds>240?'进度长时间未更新':'正在评测'):'等待下一份权重';
@@ -142,8 +169,6 @@ function renderBackground(d){
  ['当前批次',(b.batch||12)+' · 动作压缩'+(b.compact?'开':'关')+(b.legacy_offsets?.length?' · 已沿用 '+(25*b.legacy_offsets.length)+' 局旧结果':'')],
  ['评测进度',done+' / '+total+(active&&finite(b.eta)?' · 预计还需 '+Math.ceil(b.eta/60)+' 分钟':'')],
  ['本轮胜率'+(active?'（临时）':''),done?pct(b.wins/done):'—'],
- ['本轮前 500 局',finite(b.core_wins)?pct(b.core_wins/500):(active?'尚未集齐 500 局':'—')],
- ['500 局最佳权重',core?'u'+core.update+' · '+pct(core.win_rate)+(core.sha256?' · CPU':' · 历史记录'):'等待首轮完成'],
  ['最近完成的 '+total+' 局',last?'u'+last.update+' · '+last.wins+'/'+total+' · '+pct(last.win_rate)+' · 95% CI '+last.confidence95.map(x=>pct(x)).join('—'):'等待首轮完成'],
  [total+' 局最佳',best?.episodes===total?'u'+best.update+' · '+pct(best.win_rate):'—']]);
 
@@ -202,15 +227,14 @@ function stageStats(row){
   return {n,wins,stages};
 }
 function renderStages(d){
-  const source=$('stageSource'),t=d.train.at(-1),count=d.config.background_eval_episodes;
+  const source=$('stageSource'),t=d.train.at(-1),count=evaluationSize(d.config);
   const samples=[['train','训练窗口',t]];
   const add=(key,label,items)=>{
     if(!items.length)return;
     samples.push([key,label+' · 最新',items.at(-1)]);
     for(const item of items.slice().reverse())samples.push([key+'-'+item.update,label+' · u'+item.update,item]);
   };
-  add('full','独立评测 '+count+' 局',(d.expanded||[]).filter(r=>r.episodes===count));
-  add('core','独立评测 500 局',d.evaluation.filter(r=>r.floor===20&&r.episodes===500));
+  add('full','独立评测 '+count+' 局',d.reports);
   const signature=samples.map(a=>a[0]).join(',');
   if(signature!==source.dataset.signature){
     const previous=source.value;
@@ -241,14 +265,61 @@ function renderStages(d){
     loss.append(tr);
   });
 }
-$('stageSource').onchange=()=>{if(data)renderStages(data)};
+$('stageSource').onchange=()=>{if(data)renderStages({...data,reports:completedReports(data)})};
 function rows(id,entries){$(id).replaceChildren();for(const [label,value] of entries){let row=document.createElement('div');row.className='row';let a=document.createElement('span'),b=document.createElement('b');a.textContent=label;b.textContent=value;row.append(a,b);$(id).append(row)}}
-function render(d){data=d;renderBackground(d);renderBoard(d);const s=d.status,c=d.config,t=d.train.at(-1)||{},e=d.evaluation.filter(r=>r.floor===20).at(-1),stateNames={starting:'正在初始化',collecting:c.async_sampling?'正在等待采样批次':'正在采样',learning:c.async_sampling?'正在学习 · 后台采样':'正在更新网络',evaluating:'正在独立评测',review_pending:'已保存 · 等待配对复核',rolled_back:'已回退至新分支',between_updates:'更新间隔',completed:'运行已完成',failed:'运行失败',interrupted:'已中断'};text('state',stateNames[s.state]||s.state||'等待训练');$('state').className='pill'+(['failed','interrupted'].includes(s.state)?' warn':'');text('machine',`${s.hardware?.gpu||s.hardware?.device||'—'} · ${num(s.parameters)} 参数`);const age=d.heartbeat_age_seconds;let fresh=finite(age)?`心跳距今 ${Math.round(age)} 秒`:'暂无心跳';if(['completed','failed','interrupted'].includes(s.state))fresh='最后更新 '+new Date(s.updated_at).toLocaleString('zh-CN');text('fresh',(paused?'已暂停刷新 · ':'每 3 秒刷新 · ')+fresh);let notices=[];if(s.purpose!=='training')notices.push(s.purpose==='calibration'?'性能标定运行：用于测量完整批量的吞吐和显存，不代表策略强度。':'短程联调运行：指标来自真实训练，但样本很少，不代表策略强度。');if(e&&e.episodes<100)notices.push(`F20 评测仅 ${e.episodes} 局，请结合置信区间解读。`);if(age>120&&!['completed','failed','interrupted'].includes(s.state))notices.push('心跳暂未更新：运行状态待确认，不能据此判定已经停止。');$('notice').hidden=!notices.length;text('notice',notices.join(' '));const count=c.background_eval_episodes;
-const reports=count?(d.expanded||[]).filter(x=>x.episodes===count&&x.floor===20):d.evaluation;
-const primary=count?reports.at(-1):e;
+function render(d){data=d;d={...d,reports:completedReports(d)};renderBackground(d);renderBoard(d);const s=d.status,c=d.config,t=d.train.at(-1)||{},e=d.reports.at(-1),stateNames={starting:'正在初始化',collecting:c.async_sampling?'正在等待采样批次':'正在采样',learning:c.async_sampling?'正在学习 · 后台采样':'正在更新网络',evaluating:'正在独立评测',review_pending:'已保存 · 等待配对复核',rolled_back:'已回退至新分支',between_updates:'更新间隔',completed:'运行已完成',failed:'运行失败',interrupted:'已中断'};text('state',stateNames[s.state]||s.state||'等待训练');$('state').className='pill'+(['failed','interrupted'].includes(s.state)?' warn':'');text('machine',`${s.hardware?.gpu||s.hardware?.device||'—'} · ${num(s.parameters)} 参数`);const age=d.heartbeat_age_seconds;let fresh=finite(age)?`心跳距今 ${Math.round(age)} 秒`:'暂无心跳';if(['completed','failed','interrupted'].includes(s.state))fresh='最后更新 '+new Date(s.updated_at).toLocaleString('zh-CN');text('fresh',(paused?'已暂停刷新 · ':'每 3 秒刷新 · ')+fresh);let notices=[];if(s.purpose!=='training')notices.push(s.purpose==='calibration'?'性能标定运行：用于测量完整批量的吞吐和显存，不代表策略强度。':'短程联调运行：指标来自真实训练，但样本很少，不代表策略强度。');if(e&&e.episodes<100)notices.push(`F20 评测仅 ${e.episodes} 局，请结合置信区间解读。`);if(age>120&&!['completed','failed','interrupted'].includes(s.state))notices.push('心跳暂未更新：运行状态待确认，不能据此判定已经停止。');$('notice').hidden=!notices.length;text('notice',notices.join(' '));const count=evaluationSize(c);
+const reports=d.reports;
+const primary=e;
 text('evalLabel','独立评测通关率 · F20'+(count?' · '+count+' 局':''));text('evalWin',primary?pct(primary.win_rate):'—');text('evalNote',primary?`u${primary.update} · ${primary.wins} / ${primary.episodes} 局 · 95% CI ${pct(primary.confidence95[0])}—${pct(primary.confidence95[1])}`:'等待 F20 独立评测');text('trainWin',pct(t.train_win_rate));text('trainNote',`最近 ${t.episodes_window||0} 个完整对局 · 采样策略`);text('steps',num(s.steps));text('stepsNote',`更新 ${s.update||0} / ${c.updates||'—'} · ${d.episode_records} 条完整对局记录`);text('speedLabel',t.async_sampling?'端到端训练吞吐 · 决策 / 秒':'采样速度 · 决策 / 秒');text('speed',num(t.async_sampling?t.end_to_end_samples_per_second:t.policy_steps_per_second));text('speedNote',t.async_sampling?`采样 ${num(t.collection_seconds)}s · 等待 ${num(t.rollout_wait_seconds)}s · 学习 ${num(t.learning_seconds)}s（有重叠）`:`${num(t.spins_per_second)} 次旋转 / 秒 · 含编码与环境`);
-const g=d.guard||{},gb=g.baseline||{},gp=d.guard_progress||{},gn={monitoring:'监控中',warning:'连续下降预警',review_pending:'等待配对复核',reviewing:'正在配对复核',needs_diagnosis:'重复退化，已停止等待诊断',failed:'保护流程失败，已停止',completed:'训练完成',stopped:'已停止',stopped_by_user:'用户停止'};rows('guardRows',[['当前模型',`u${s.update||'—'} · 最近开发集 ${e?pct(e.win_rate):'—'}`],['开发集最佳',pct(s.best_eval_win_rate??Math.max(...d.evaluation.filter(x=>x.floor===20).map(x=>x.win_rate)))],['稳定基准',gb.update?`u${gb.update} · 开发集 ${pct(gb.development_score)} · 独立复核 ${pct(gb.fresh_score)}`:'未启用'],['基准晋升规则',g.promotion_mode==='development_best'?'开发集创新高直接晋升':'独立复核后晋升'],['保护状态',gn[g.phase]||g.phase||'未启用'],['连续低于基准 3 个百分点',`${g.bad_streak||0} / ${g.patience||3} 次`],['复核进度',g.phase==='reviewing'?`${gp.done??0} / ${gp.total??'—'} 局 · ${gp.checkpoint?.split(/[\\/]/).at(-1)||'—'}`:'—'],['最近复核',g.last_review?`${{rollback:'确认退化并回退',promote:'晋升稳定基准',inconclusive:'未确认差异'}[g.last_review.decision]} · 差值 ${pct(g.last_review.statistics.difference)} · ${g.last_review.statistics.n} 对局`:'尚无'],['当前基准回退次数',`${g.rollbacks_for_baseline||0} / 1；再次退化停止诊断`]]);if(g.error){$('notice').hidden=false;text('notice','退化保护失败：'+g.error)}
+const g=d.guard||{},gb=g.baseline||{},gp=d.guard_progress||{},gn={monitoring:'监控中',warning:'连续下降预警',review_pending:'等待配对复核',reviewing:'正在配对复核',needs_diagnosis:'重复退化，已停止等待诊断',failed:'保护流程失败，已停止',completed:'训练完成',stopped:'已停止',stopped_by_user:'用户停止'};
+$('guardPanel').hidden=!c.training_guard?.enabled&&!g.phase&&!g.error;
+if(!$('guardPanel').hidden){
+  rows('guardRows',[
+    ['当前模型','u'+(s.update||'—')],
+    ['稳定基准',gb.update?'u'+gb.update:'未启用'],
+    ['保护状态',gn[g.phase]||g.phase||'未启用'],
+    ['连续低于基准 3 个百分点',`${g.bad_streak||0} / ${g.patience||3} 次`],
+    ['复核进度',g.phase==='reviewing'?(gp.total===500?'复核中':`${gp.done??0} / ${gp.total??'—'} 局`):'—'],
+    ['最近复核',g.last_review?({rollback:'确认退化并回退',promote:'晋升稳定基准',inconclusive:'未确认差异'}[g.last_review.decision]||'已复核'):'尚无'],
+    ['当前基准回退次数',`${g.rollbacks_for_baseline||0} / 1`]
+  ]);
+  if(g.error){$('notice').hidden=false;text('notice','退化保护失败，'+g.error)}
+}
 text('evalCaption',count?'每次 '+count+' 局 · 固定种子 · 贪心策略 · 仅显示已完成评测':'固定种子 · 贪心策略');
+$('mixedCourse').hidden=c.state_curriculum?.mode!=='mixed-v1';
+if (!$('mixedCourse').hidden) {
+  const spec=c.experiment, course=t.mixed_courses||{}, latest=d.train.filter(x=>x.mixed_courses).slice(-20);
+  const totalGames=Object.values(course).reduce((n,g)=>n+g.games,0);
+  const totalSteps=latest.reduce((n,r)=>n+r.samples,0);
+  const completed=Math.max(0,(t.update||spec.source_update)-spec.source_update);
+  const normalSteps=latest.reduce((n,r)=>n+(r.mixed_courses.normal?.decisions||0),0);
+  text('trainNote',`最近 ${t.episodes_window||0} 局正常开局 · 采样策略`);
+  text('stepsNote',`u${s.update} · 实验已完成 ${completed} / ${spec.length} 轮`);
+  text('mixedProgress',`u${spec.source_update} → u${c.updates} · ${completed} / ${spec.length} 轮`);
+  text('mixedNote',`最近 ${num(totalGames)} 局已结束的对局 · 决策占比取最近 ${latest.length} 轮 · 中途开局贡献 ${pct(1-normalSteps/totalSteps)} 的决策样本`);
+  const body=$('mixedRows');body.replaceChildren();
+  const sources=[['normal','正常开局'],['history','历史对局'],['explore','高探索对局'],['weak','现金足、回合金低'],['cash','扣现金压力局']];
+  sources.forEach(([k,name],idx)=>{
+    const g=course[k]||{}, steps=latest.reduce((n,r)=>n+(r.mixed_courses[k]?.decisions||0),0);
+    const tr=document.createElement('tr');tr.style.setProperty('--c',colors[idx]||'var(--red)');
+    [name,pct(c.state_curriculum.shares[k],0),num(g.games),pct(g.games/totalGames),pct(steps/totalSteps),pct(g.next_rent),pct(g.won)].forEach((v,i)=>{
+      const cell=document.createElement(i?'td':'th');cell.textContent=v;tr.append(cell);
+    });
+    body.append(tr);
+  });
+}
+$('cashCourse').hidden=c.state_curriculum?.mode!=='cash-v1';
+if (!$('cashCourse').hidden) {
+  text('trainNote',`最近 ${t.episodes_window||0} 局正常开局 · 采样策略`);
+  text('stepsNote',`更新 ${s.update||0} / ${c.updates||'—'} · 共 ${num(d.episode_records)} 局，含压力局`);
+  text('cashNote',`最近 ${t.pressure_episodes||0} 局从中途开始，调低初始金币并重抽后续随机数。独立评测全部正常开局。`);
+  rows('cashRows',[
+    ['压力局通过下一次交租',pct(t.pressure_next_rent)],
+    ['压力局最终通关',pct(t.curriculum_stats?.train_win_rate)],
+    ['开局时进入压力局的概率',pct(c.state_curriculum.probability)],
+    ['本轮压力局决策占比',pct(t.origin_decisions?.curriculum/t.samples)]
+  ]);
+}
 const floors=[...new Set(reports.map(r=>r.floor))].sort((a,b)=>a-b);
 const lineColor=i=>count?colors[2]:colors[i%colors.length];
 $('evalLegend').replaceChildren();
@@ -262,7 +333,7 @@ chart('evalChart',floors.map((f,i)=>({
   color:lineColor(i),points:reports.filter(r=>r.floor===f).map(r=>[r.update,r.win_rate])
 })),{percentage:true});
 const series=(key,color)=>({color,points:d.train.map(r=>[r.update,r[key]])});chart('klChart',[series('approx_kl',colors[0]),series('clip_fraction',colors[1])]);chart('entropyChart',[series('entropy',colors[0]),series('rent_weight',colors[1]),series('boss_weight',colors[2])]);chart('lossChart',[series('value_loss',colors[0]),series('rent_aux_loss',colors[1]),series('income_aux_loss',colors[2])]);renderStages(d);
-rows('configRows',[['执行模式',c.async_sampling?`有界异步 · 推理 ${c.sampler_device||c.device}`:'串行采样 / 学习'],['样本滞后 / 入口 KL',c.async_sampling?`${num(t.policy_lag)} 轮 / ${finite(t.entry_kl)?t.entry_kl.toFixed(5):'—'}`:'—'],['本轮梯度步 / 丢弃样本',`${num(t.optimizer_steps)} / ${num(t.discarded_samples||0)}`],['网络',`${c.model?.layers||'—'} 层 × ${c.model?.width||'—'} 维 / ${c.model?.heads||'—'} 头`],['环境 / CPU 工作进程',`${c.num_envs||'—'} / ${c.workers??'—'}`],['每轮决策样本',num((c.num_envs||0)*(c.rollout_steps||0))],['学习率',finite(t.learning_rate)?t.learning_rate.toExponential(2):'—'],['当前楼层混合',(s.floors||[]).map(f=>'F'+f).join(' / ')||'—'],['奖励权重：通关 / 交租 / 伤害',(s.reward_weights||[]).map(v=>v.toFixed(2)).join(' / ')||'—']]);$('progress').style.width=Math.min(100,(s.update||0)/Math.max(1,c.updates||1)*100)+'%';text('progressText',`累计运行 ${num((s.elapsed_seconds||0)/60)} 分钟 · ${s.state==='evaluating'?`正在评测 F${s.eval_floor||'—'}，完成 ${s.eval_done||0}/${s.eval_total||'—'} 局`:'每次评测独立于训练采样'}`);
+rows('configRows',[['执行模式',c.async_sampling?`有界异步 · 推理 ${c.sampler_device||c.device}`:'串行采样 / 学习'],['样本滞后 / 入口 KL',c.async_sampling?`${num(t.policy_lag)} 轮 / ${finite(t.entry_kl)?t.entry_kl.toFixed(5):'—'}`:'—'],['本轮梯度步 / 丢弃样本',`${num(t.optimizer_steps)} / ${num(t.discarded_samples||0)}`],['网络',`${c.model?.layers||'—'} 层 × ${c.model?.width||'—'} 维 / ${c.model?.heads||'—'} 头`],['环境 / CPU 工作进程',`${c.num_envs||'—'} / ${c.workers??'—'}`],['每轮决策样本',num((c.num_envs||0)*(c.rollout_steps||0))],['学习率',finite(t.learning_rate)?t.learning_rate.toExponential(2):'—'],['当前楼层混合',(s.floors||[]).map(f=>'F'+f).join(' / ')||'—'],['奖励权重：通关 / 交租 / 伤害',(s.reward_weights||[]).map(v=>v.toFixed(2)).join(' / ')||'—']]);$('progress').style.width=Math.min(100,(s.update||0)/Math.max(1,c.updates||1)*100)+'%';text('progressText',`累计运行 ${num((s.elapsed_seconds||0)/60)} 分钟 · ${s.state==='evaluating'&&s.eval_total!==500?`正在评测 F${s.eval_floor||'—'}，完成 ${s.eval_done||0}/${s.eval_total||'—'} 局`:'每次评测独立于训练采样'}`);
 let diagnostics=[['换位 / 重转选择率',pct(t.board_choice_rate)],['本轮棋盘操作 / 跳过',`${t.board_choices??'—'} / ${t.board_skips??'—'}`],['开关选择率',pct(t.toggle_choice_rate,4)],['开关总概率均值',pct(t.toggle_probability_mean,4)],['本轮启用 / 禁用',`${t.toggle_enable_choices??'—'} / ${t.toggle_disable_choices??'—'}`],['本轮主动消耗次数',num(t.item_use_choices)],['房东战进入率',pct(t.boss_entry_rate)],['进入后的击败率',pct(t.boss_win_rate)],['平均已交租次数',num(t.mean_rent_paid)],['失败缺口 / 租金',num(t.mean_rent_gap)],['平均使用重掷',num(t.rerolls_used)],['平均使用移除',num(t.removals_used)],['平均剩余重掷',num(t.rerolls_left)],['平均剩余移除',num(t.removals_left)],['梯度范数（裁剪前）',small(t.grad_norm)],['GPU 分配峰值',num(t.gpu_peak_mb)+' MB'],['交租辅助有效标签',pct(t.rent_label_fraction)],['本轮 PPO 遍数',`${t.epochs_completed??'—'} / ${c.ppo_epochs||'—'}${t.kl_early_stop?' · KL 提前停止':''}`]];
 const firstFull=d.train.find(r=>r.kl_mode==='full-action');
 text('klMode',firstFull?'自 u'+firstFull.update+' 起汇总每个状态的全部合法动作 · 超阈值提前结束本轮优化':'仅按实际采样动作估算 · 超阈值提前结束本轮优化');
@@ -273,9 +344,28 @@ if(finite(t.effective_epochs)){
   ['触发早停的批次 KL',finite(t.rejected_kl)?t.rejected_kl.toFixed(5):'—'],
   ['梯度更新 / 计算批次',num(t.optimizer_steps)+' / '+num(t.ppo_microbatches)]);
 }
+const groupRates=t.layer_learning_rates;
+if(groupRates && finite(groupRates.input_first) && finite(groupRates.second)){
+ const rateText=key=>(groupRates[key]*1e6).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
+ const since=finite(c.layer_lr_from_update)?' · u'+c.layer_lr_from_update+' 起':'';
+ diagnostics.push(['分层学习率'+since,'单位 10⁻⁶'],
+  ['输入编码和第 1 层 / 第 2 层',rateText('input_first')+' / '+rateText('second')],
+  ['第 3 层与全局特征 / 第 4、5 层',rateText('base')+' / '+rateText('added')],
+  ['决策头与价值头',rateText('heads')]);
+}
+if(finite(t.win_value_lambda)){
+ const recent=d.train.filter(r=>finite(r.win_value_lambda)).slice(-50);
+ const mean=key=>recent.reduce((s,r)=>s+Number(r[key]),0)/recent.length;
+ diagnostics.push(['策略 λ / 通关价值 λ',c.gae_lambda+' / '+t.win_value_lambda],
+  ['行为策略 KL 惩罚系数',String(t.behavior_kl_coefficient)],
+  ['近 '+recent.length+' 轮 KL 早停率',pct(mean('kl_early_stop'))],
+  ['近 '+recent.length+' 轮平均 PPO 遍数',mean('effective_epochs').toFixed(2)],
+  ['轨迹内能看到本局结局的决策占比',pct(mean('terminal_in_rollout_fraction'))],
+  ['通关价值目标相对原 λ 的平均绝对变化',small(mean('win_target_shift_mae'))]);
+}
 if(c.model?.symbol_gate){
  const recent=d.train.filter(r=>r.symbol_gate===c.model.symbol_gate).slice(-50);
- const ev=(d.expanded||[]).filter(r=>r.draft_by_size && Object.keys(r.draft_by_size).length).at(-1);
+ const ev=d.reports.filter(r=>r.draft_by_size && Object.keys(r.draft_by_size).length).at(-1);
  const rates=(rows,key)=>{
   const counts=['pick','skip','reroll'].map(kind=>rows.reduce((sum,r)=>sum+(r.draft_by_size?.[key]?.[kind]||0),0));
   const n=counts.reduce((s,x)=>s+x,0);
@@ -294,7 +384,7 @@ if(c.model?.action_rent){
   diagnostics.push(['动作交租有效标签 · 近 '+scored.length+' 轮',pct(mean('action_rent_label_fraction'))],
     ['训练 Brier · 动作 / 局面（低为好）',mean('action_rent_brier').toFixed(5)+' / '+mean('state_rent_brier').toFixed(5)]);
  }
- const audit=(d.expanded||[]).filter(r=>r.rent_audit).at(-1);
+ const audit=d.reports.filter(r=>r.rent_audit).at(-1);
  if(audit){
   const a=audit.rent_audit;
   diagnostics.push(['u'+audit.update+' 独评 Brier · 动作 / 局面',a.action_brier.toFixed(5)+' / '+a.state_brier.toFixed(5)],
@@ -304,7 +394,7 @@ if(c.model?.action_rent){
 if(c.model?.removal_timing){
  const version=c.model.removal_timing.version;
  const recent=d.train.filter(r=>r.removal_timing?.version===version).slice(-50);
- const ev=(d.expanded||[]).filter(r=>r.removal_timing?.version===version).at(-1);
+ const ev=d.reports.filter(r=>r.removal_timing?.version===version).at(-1);
  const rate=(rows,band)=>{
   const total=k=>rows.reduce((n,r)=>n+(r.removal_by_size?.[band]?.[k]||0),0);
   const n=total('n'),removed=total('removed');
@@ -315,7 +405,7 @@ if(c.model?.removal_timing){
   if(ev)diagnostics.push([label+' · u'+ev.update+' 评测移除率',rate([ev],key)]);
  }
 }
-$('diagnostics').replaceChildren();for(const [label,value] of diagnostics){let el=document.createElement('div');el.className='metric';let a=document.createElement('span'),b=document.createElement('b');a.className='label';a.textContent=label;b.textContent=value;el.append(a,b);$('diagnostics').append(el)}text('configJson',JSON.stringify(c,null,2));text('error',s.error||'')}
+$('diagnostics').replaceChildren();for(const [label,value] of diagnostics){let el=document.createElement('div');el.className='metric';let a=document.createElement('span'),b=document.createElement('b');a.className='label';a.textContent=label;b.textContent=value;el.append(a,b);$('diagnostics').append(el)}const shownConfig={...c};if(c.background_eval_episodes||c.eval_episodes_per_floor===500){delete shownConfig.eval_episodes_per_floor;delete shownConfig.eval_batch_size}if(c.background_eval_episodes===500)delete shownConfig.background_eval_episodes;text('configJson',JSON.stringify(shownConfig,null,2));text('error',s.error||'')}
 async function refresh(){if(paused||busy)return;busy=true;try{let res=await fetch('/api/runs');if(!res.ok)throw Error('无法读取运行列表');const runs=await res.json();let previous=selected||$('runs').value;const names=runs.map(r=>r.name);const nextRun=runs.find(r=>r.name===previous)?.status.continuation_run;if(nextRun&&names.includes(nextRun))previous=nextRun;if(!names.includes(previous))previous=names[0]||'';$('runs').replaceChildren();for(const r of runs){let op=document.createElement('option');op.value=r.name;op.textContent=r.name+(r.status.purpose==='training'?'':' · 测试');$('runs').append(op)}if(!names.length){let op=document.createElement('option');op.textContent='暂无训练运行';$('runs').append(op);text('state','等待训练');return}selected=previous;$('runs').value=selected;let response=await fetch('/api/state?run='+encodeURIComponent(selected));if(!response.ok)throw Error('无法读取训练日志');render(await response.json())}catch(error){text('fresh','连接中断：'+error.message)}finally{busy=false}}
 $('runs').onchange=()=>{selected=$('runs').value;refresh()};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'继续刷新':'暂停刷新';if(!paused)refresh();else text('fresh','自动刷新已暂停')};$('export').onclick=()=>{if(!data)return;const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=selected+'-metrics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};refresh().then(()=>{if(location.hash==='#board'&&!$('board').hidden)$('board').scrollIntoView()});setInterval(refresh,3000);
 </script></body></html>

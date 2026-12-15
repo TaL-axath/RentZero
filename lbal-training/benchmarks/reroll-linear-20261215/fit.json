@@ -1,0 +1,325 @@
+{
+  "checkpoint": "13c3abd98ce949182018a5420cb59eb64c184907c6eaefb95e8631db6e3726f0",
+  "env": "3875ccf0ec3c1d3f3b1259bc354683990d8247123df07d59dda9e1e17dc1bb7f",
+  "formula": "6322d1e5a9ed4c689c6c10f2050fe2e014839f5841962ff2c6b2c11ee1fb86aa",
+  "dataset": "8e21634947f51d7649365dbde07e905e69f113bcc1b71f3ec5dd037a5350cdec",
+  "code": "e9135d988c7fce105f3c718cb7a2fbe895f519a88c68a7b1d8aba1288a5da38f",
+  "reps": 6,
+  "excluded": {
+    "boss": 168,
+    "special": 109
+  },
+  "groups": {
+    "train": {
+      "decisions": 2201,
+      "games": 382,
+      "stock_gt_one": 396
+    },
+    "valid": {
+      "decisions": 555,
+      "games": 96,
+      "stock_gt_one": 96
+    },
+    "test": {
+      "decisions": 539,
+      "games": 95,
+      "stock_gt_one": 85
+    }
+  },
+  "models": {
+    "formula": {
+      "params": {
+        "version": "reroll-linear-v1",
+        "fields": [
+          "policy_margin",
+          "offer_weakness",
+          "rent_risk",
+          "spare_stock",
+          "refill",
+          "uncommon_plus",
+          "rare_plus",
+          "target_now",
+          "reserve_rare",
+          "reserve_target"
+        ],
+        "bias": -0.013535102480999366,
+        "weights": [
+          0.0,
+          0.011315033893703691,
+          0.020217658278886705,
+          0.007876772827292221,
+          0.003081841541170383,
+          0.008875100563947838,
+          0.012119413811184964,
+          0.04212439641522937,
+          0.0,
+          0.03246894045540906
+        ],
+        "ridge": 0.3,
+        "uses_policy_margin": false
+      },
+      "metrics": {
+        "train": {
+          "n": 2201,
+          "games": 382,
+          "edits": 815,
+          "extra": 89,
+          "held": 726,
+          "original_spend": 0.49704679691049525,
+          "formula_spend": 0.20763289413902772,
+          "proxy_change_pp": 0.10982069814984655,
+          "next_rent_change_pp": 0.06336740629934348,
+          "half95_pp": 0.17753295398149394,
+          "mse": 0.004923793596507589
+        },
+        "valid": {
+          "n": 555,
+          "games": 96,
+          "edits": 218,
+          "extra": 25,
+          "held": 193,
+          "original_spend": 0.4936936936936937,
+          "formula_spend": 0.19099099099099098,
+          "proxy_change_pp": -0.1134078727315042,
+          "next_rent_change_pp": -0.5939980158730158,
+          "half95_pp": 0.42585804972938,
+          "mse": 0.006537937675411426
+        },
+        "test": {
+          "n": 539,
+          "games": 95,
+          "edits": 189,
+          "extra": 20,
+          "held": 169,
+          "original_spend": 0.4675324675324675,
+          "formula_spend": 0.19109461966604824,
+          "proxy_change_pp": -0.1266094532623302,
+          "next_rent_change_pp": 0.005639097744360918,
+          "half95_pp": 0.34295683158268087,
+          "mse": 0.004478068919887918
+        },
+        "one": {
+          "n": 454,
+          "games": 95,
+          "edits": 162,
+          "extra": 10,
+          "held": 152,
+          "original_spend": 0.45594713656387664,
+          "formula_spend": 0.14317180616740088,
+          "proxy_change_pp": -0.06119532728491471,
+          "next_rent_change_pp": 0.02631578947368423,
+          "half95_pp": 0.3526474761978827,
+          "mse": 0.004677085808294978
+        },
+        "multiple": {
+          "n": 85,
+          "games": 37,
+          "edits": 27,
+          "extra": 10,
+          "held": 17,
+          "original_spend": 0.5294117647058824,
+          "formula_spend": 0.4470588235294118,
+          "proxy_change_pp": -0.53644256341878,
+          "next_rent_change_pp": 0.0,
+          "half95_pp": 1.1085886557308622,
+          "mse": 0.0034150845982784538
+        },
+        "post_rent": {
+          "n": 162,
+          "games": 94,
+          "edits": 35,
+          "extra": 7,
+          "held": 28,
+          "original_spend": 0.4444444444444444,
+          "formula_spend": 0.3148148148148148,
+          "proxy_change_pp": -0.1498235693425997,
+          "next_rent_change_pp": -0.44326241134751765,
+          "half95_pp": 0.4265959729919479,
+          "mse": 0.007424502201976727
+        }
+      },
+      "valid_mse": 0.006262521879255794,
+      "grid": [
+        [
+          0.003,
+          0.006279796521382307
+        ],
+        [
+          0.01,
+          0.00627874951560406
+        ],
+        [
+          0.03,
+          0.006276147532290409
+        ],
+        [
+          0.1,
+          0.006269906475054206
+        ],
+        [
+          0.3,
+          0.006262521879255794
+        ],
+        [
+          1.0,
+          0.006263345629862166
+        ],
+        [
+          3.0,
+          0.006277118295792763
+        ],
+        [
+          10.0,
+          0.006292610699114391
+        ]
+      ]
+    },
+    "adjusted": {
+      "params": {
+        "version": "reroll-linear-v1",
+        "fields": [
+          "policy_margin",
+          "offer_weakness",
+          "rent_risk",
+          "spare_stock",
+          "refill",
+          "uncommon_plus",
+          "rare_plus",
+          "target_now",
+          "reserve_rare",
+          "reserve_target"
+        ],
+        "bias": -0.014515454622915064,
+        "weights": [
+          0.02040757864296163,
+          0.003889573460423496,
+          0.011388041106966744,
+          0.011177057859178285,
+          0.0030339086550090284,
+          0.013643557843935733,
+          0.007371423439596007,
+          0.014388564380531443,
+          0.0,
+          0.03146199794103113
+        ],
+        "ridge": 0.003,
+        "uses_policy_margin": true
+      },
+      "metrics": {
+        "train": {
+          "n": 2201,
+          "games": 382,
+          "edits": 367,
+          "extra": 21,
+          "held": 346,
+          "original_spend": 0.49704679691049525,
+          "formula_spend": 0.3493866424352567,
+          "proxy_change_pp": 0.08245954733945013,
+          "next_rent_change_pp": -0.004778525720934095,
+          "half95_pp": 0.09777273523545667,
+          "mse": 0.004796713135414653
+        },
+        "valid": {
+          "n": 555,
+          "games": 96,
+          "edits": 100,
+          "extra": 3,
+          "held": 97,
+          "original_spend": 0.4936936936936937,
+          "formula_spend": 0.32432432432432434,
+          "proxy_change_pp": 0.12225583527993569,
+          "next_rent_change_pp": -0.10127314814814814,
+          "half95_pp": 0.20889121112840212,
+          "mse": 0.006264339623813436
+        },
+        "test": {
+          "n": 539,
+          "games": 95,
+          "edits": 90,
+          "extra": 6,
+          "held": 84,
+          "original_spend": 0.4675324675324675,
+          "formula_spend": 0.3228200371057514,
+          "proxy_change_pp": -0.06900868540569058,
+          "next_rent_change_pp": 0.043859649122807015,
+          "half95_pp": 0.2292326116763689,
+          "mse": 0.004439313041692572
+        },
+        "one": {
+          "n": 454,
+          "games": 95,
+          "edits": 77,
+          "extra": 0,
+          "held": 77,
+          "original_spend": 0.45594713656387664,
+          "formula_spend": 0.28634361233480177,
+          "proxy_change_pp": -0.0873353230107946,
+          "next_rent_change_pp": 0.0,
+          "half95_pp": 0.24777932698875438,
+          "mse": 0.004660020287179678
+        },
+        "multiple": {
+          "n": 85,
+          "games": 37,
+          "edits": 13,
+          "extra": 6,
+          "held": 7,
+          "original_spend": 0.5294117647058824,
+          "formula_spend": 0.5176470588235295,
+          "proxy_change_pp": 0.01881081812285089,
+          "next_rent_change_pp": 0.0,
+          "half95_pp": 0.40848633536470086,
+          "mse": 0.0032604766952085
+        },
+        "post_rent": {
+          "n": 162,
+          "games": 94,
+          "edits": 3,
+          "extra": 1,
+          "held": 2,
+          "original_spend": 0.4444444444444444,
+          "formula_spend": 0.4382716049382716,
+          "proxy_change_pp": 0.054028991556970794,
+          "next_rent_change_pp": 0.0,
+          "half95_pp": 0.22401185704376783,
+          "mse": 0.007290388429681618
+        }
+      },
+      "valid_mse": 0.006045244237780069,
+      "grid": [
+        [
+          0.003,
+          0.006045244237780069
+        ],
+        [
+          0.01,
+          0.006046413150875836
+        ],
+        [
+          0.03,
+          0.006049580050139961
+        ],
+        [
+          0.1,
+          0.00605917575846003
+        ],
+        [
+          0.3,
+          0.006079644186559654
+        ],
+        [
+          1.0,
+          0.006124138731773629
+        ],
+        [
+          3.0,
+          0.006187808505063043
+        ],
+        [
+          10.0,
+          0.006252716318223442
+        ]
+      ]
+    }
+  }
+}

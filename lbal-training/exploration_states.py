@@ -1,4 +1,4 @@
-"""Trusted, locally generated reachable-state curricula. Never used in evaluation."""
+"""Trusted local reset pools, including explicit cash perturbations. Never used in evaluation."""
 from collections import Counter
 from copy import deepcopy
 from functools import lru_cache
@@ -53,6 +53,12 @@ def load_pool(path,expected_sha):
     return buckets
 
 def restore(actor,row,reseed=True):
+    if 'prefix_state' in row:
+        from mixed_curriculum import restore_prefix
+        return restore_prefix(actor,row,reseed)
+    if 'pressure_state' in row:
+        from cash_curriculum import restore_pressure
+        return restore_pressure(actor,row,reseed)
     actor.env=deepcopy(row['env'])
     if actor.env.run.boss.rng is not actor.env.run.rng:raise AssertionError('Shared environment RNG lost')
     future_seed=actor.curriculum_rng.randrange(2**63) if reseed else None
@@ -70,7 +76,10 @@ def maybe_restore(actor,plan):
     if not cfg or not cfg.get('probability'):return False
     if plan['floors']!=[20]:raise ValueError('Reachable-state curriculum requires F20')
     if actor.curriculum_rng.random()>=cfg['probability']:return False
-    buckets=load_pool(cfg['path'],cfg['sha256'])
+    path=cfg['path']
+    if cfg.get('mode') in ('cash-v1','mixed-v1'):
+        path=Path(__file__).resolve().parent/path
+    buckets=load_pool(path,cfg['sha256'])
     keys=sorted(buckets)
     weights=cfg.get('bucket_weights')
     if weights is not None:
@@ -78,5 +87,7 @@ def maybe_restore(actor,plan):
             raise ValueError('Invalid curriculum bucket weights')
         key=actor.curriculum_rng.choices(keys,weights=[weights[k] for k in keys])[0]
     else:key=actor.curriculum_rng.choice(keys)
-    restore(actor,actor.curriculum_rng.choice(buckets[key]))
+    row=actor.curriculum_rng.choice(buckets[key])
+    restore(actor,row)
+    if 'prefix_state' in row:actor.prefix_labels=row['labels']
     return True

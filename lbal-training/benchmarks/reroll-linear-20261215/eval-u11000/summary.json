@@ -1,0 +1,158 @@
+{
+  "n": 256,
+  "original": {
+    "wins": 144,
+    "rate": 0.5625,
+    "rolls": 1613,
+    "rolls_per_game": 6.30078125,
+    "rare_share": 0.463112213267204,
+    "left_per_game": 1.0546875,
+    "boss": 168,
+    "counters": {
+      "roll_options": 6333,
+      "eligible": 5732,
+      "one_options": 3414,
+      "one_spent": 571,
+      "rare": 747,
+      "multi": 440,
+      "post": 648,
+      "repeat": 245,
+      "one_rare_options": 794,
+      "multi_options": 1240,
+      "multi_rare_options": 284,
+      "multi_rare_spent": 191,
+      "multi_spent": 183,
+      "one_rare_spent": 484
+    },
+    "vs_original": {
+      "gain": 0,
+      "loss": 0,
+      "pp": 0.0,
+      "half95_pp": 0.0
+    },
+    "vs_hand": {
+      "gain": 51,
+      "loss": 37,
+      "pp": 5.46875,
+      "half95_pp": 7.1648949196452865
+    }
+  },
+  "hand": {
+    "wins": 130,
+    "rate": 0.5078125,
+    "rolls": 1481,
+    "rolls_per_game": 5.78515625,
+    "rare_share": 0.15259959486833222,
+    "left_per_game": 0.890625,
+    "boss": 153,
+    "counters": {
+      "roll_options": 14676,
+      "eligible": 13548,
+      "one_options": 9948,
+      "one_spent": 260,
+      "extra": 718,
+      "rare": 226,
+      "multi": 967,
+      "post": 215,
+      "repeat": 183,
+      "multi_options": 2114,
+      "multi_spent": 835,
+      "held": 3253,
+      "one_rare_options": 870,
+      "multi_rare_options": 616,
+      "multi_rare_spent": 106,
+      "exception_changes": 425,
+      "one_rare_spent": 87
+    },
+    "vs_original": {
+      "gain": 37,
+      "loss": 51,
+      "pp": -5.46875,
+      "half95_pp": 7.1648949196452865
+    },
+    "vs_hand": {
+      "gain": 0,
+      "loss": 0,
+      "pp": 0.0,
+      "half95_pp": 0.0
+    }
+  },
+  "formula": {
+    "wins": 135,
+    "rate": 0.52734375,
+    "rolls": 1747,
+    "rolls_per_game": 6.82421875,
+    "rare_share": 0.5042930738408701,
+    "left_per_game": 0.6875,
+    "boss": 160,
+    "counters": {
+      "roll_options": 9985,
+      "eligible": 9321,
+      "one_options": 6229,
+      "held": 1603,
+      "one_rare_options": 1101,
+      "one_spent": 374,
+      "extra": 633,
+      "rare": 881,
+      "multi": 719,
+      "post": 663,
+      "repeat": 334,
+      "multi_options": 1548,
+      "multi_spent": 342,
+      "one_rare_spent": 497,
+      "multi_rare_options": 443,
+      "multi_rare_spent": 315
+    },
+    "vs_original": {
+      "gain": 43,
+      "loss": 52,
+      "pp": -3.515625,
+      "half95_pp": 7.46454542358884
+    },
+    "vs_hand": {
+      "gain": 42,
+      "loss": 37,
+      "pp": 1.953125,
+      "half95_pp": 6.814138404236855
+    }
+  },
+  "adjusted": {
+    "wins": 143,
+    "rate": 0.55859375,
+    "rolls": 1561,
+    "rolls_per_game": 6.09765625,
+    "rare_share": 0.5650224215246636,
+    "left_per_game": 0.7734375,
+    "boss": 164,
+    "counters": {
+      "roll_options": 8063,
+      "eligible": 7311,
+      "one_options": 4649,
+      "held": 507,
+      "one_rare_options": 917,
+      "multi_options": 1367,
+      "multi_rare_options": 378,
+      "multi_rare_spent": 269,
+      "rare": 882,
+      "multi": 499,
+      "post": 715,
+      "repeat": 271,
+      "one_rare_spent": 538,
+      "one_spent": 385,
+      "multi_spent": 159,
+      "extra": 68
+    },
+    "vs_original": {
+      "gain": 33,
+      "loss": 34,
+      "pp": -0.390625,
+      "half95_pp": 6.279003704647573
+    },
+    "vs_hand": {
+      "gain": 50,
+      "loss": 37,
+      "pp": 5.078125,
+      "half95_pp": 7.128064611713494
+    }
+  }
+}

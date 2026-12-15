@@ -1,0 +1,32 @@
+{
+  "version": "reroll-linear-v1",
+  "fields": [
+    "policy_margin",
+    "offer_weakness",
+    "rent_risk",
+    "spare_stock",
+    "refill",
+    "uncommon_plus",
+    "rare_plus",
+    "target_now",
+    "reserve_rare",
+    "reserve_target"
+  ],
+  "bias": -0.013535102480999366,
+  "weights": [
+    0.0,
+    0.011315033893703691,
+    0.020217658278886705,
+    0.007876772827292221,
+    0.003081841541170383,
+    0.008875100563947838,
+    0.012119413811184964,
+    0.04212439641522937,
+    0.0,
+    0.03246894045540906
+  ],
+  "ridge": 0.3,
+  "uses_policy_margin": false,
+  "source_policy": "13c3abd98ce949182018a5420cb59eb64c184907c6eaefb95e8631db6e3726f0",
+  "formula_sha256": "6322d1e5a9ed4c689c6c10f2050fe2e014839f5841962ff2c6b2c11ee1fb86aa"
+}

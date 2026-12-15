@@ -1,0 +1,91 @@
+{
+  "games": 128,
+  "original": {
+    "wins": 69,
+    "rate": 0.5390625,
+    "gain": 0,
+    "loss": 0,
+    "pp": 0.0,
+    "half95": 0.0,
+    "boss": 80,
+    "removals": 977,
+    "rolls": 719,
+    "rare": 319
+  },
+  "no_remove": {
+    "wins": 46,
+    "rate": 0.359375,
+    "gain": 16,
+    "loss": 39,
+    "pp": -17.96875,
+    "half95": 10.963976320630685,
+    "boss": 55,
+    "removals": 0,
+    "rolls": 623,
+    "overrides": 7002,
+    "rare": 283
+  },
+  "no_roll": {
+    "wins": 54,
+    "rate": 0.421875,
+    "gain": 17,
+    "loss": 32,
+    "pp": -11.71875,
+    "half95": 10.566088051875223,
+    "boss": 68,
+    "removals": 945,
+    "rolls": 0,
+    "overrides": 2456
+  },
+  "neither": {
+    "wins": 32,
+    "rate": 0.25,
+    "gain": 11,
+    "loss": 48,
+    "pp": -28.90625,
+    "half95": 10.684245645219034,
+    "boss": 42,
+    "removals": 0,
+    "rolls": 0,
+    "overrides": 8630
+  },
+  "math_remove": {
+    "wins": 62,
+    "rate": 0.484375,
+    "gain": 16,
+    "loss": 23,
+    "pp": -5.46875,
+    "half95": 9.552994912524579,
+    "boss": 82,
+    "removals": 909,
+    "rolls": 740,
+    "overrides": 1740,
+    "rare": 314
+  },
+  "math_roll": {
+    "wins": 60,
+    "rate": 0.46875,
+    "gain": 22,
+    "loss": 31,
+    "pp": -7.03125,
+    "half95": 11.124457749657614,
+    "boss": 74,
+    "removals": 1040,
+    "rolls": 738,
+    "overrides": 1903,
+    "rare": 127
+  },
+  "math_both": {
+    "wins": 58,
+    "rate": 0.453125,
+    "gain": 17,
+    "loss": 28,
+    "pp": -8.59375,
+    "half95": 10.203408835177369,
+    "boss": 70,
+    "removals": 905,
+    "rolls": 778,
+    "overrides": 3575,
+    "rare": 113
+  }
+}

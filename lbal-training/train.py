@@ -280,11 +280,16 @@ def train(config,run_dir,resume=None,stop_at=None):
     atomic_json(run_dir/'config.json',{k:v for k,v in config.items() if k!='_board_weights'})
     parameter_count=sum(p.numel() for p in model.parameters())
     started=time.perf_counter();window=deque(maxlen=200);midwindow=deque(maxlen=200);actors=None;sampler=None;last_update=start_update-1;policy_version=restored_policy_version;optimizer_steps_total=restored_optimizer_steps
+    mixed=(config.get('state_curriculum') or {}).get('mode')=='mixed-v1'
+    if mixed:
+        from mixed_curriculum import breakdown
+        mixed_window=deque(maxlen=1000)
     if resume and (run_dir/'metrics.jsonl').exists():
         for line in (run_dir/'metrics.jsonl').open(encoding='utf8'):
             row=json.loads(line)
             if row.get('type')=='episode' and row.get('economic_dim',0)==config['model'].get('economic_dim',0):
                 (midwindow if row.get('origin')=='curriculum' else window).append(row)
+                if mixed:mixed_window.append(row)
     status=dict(state='starting',purpose=config['purpose'],name=run_dir.name,pid=os.getpid(),started_at=timestamp(),updated_at=timestamp(),parameters=parameter_count,hardware=hardware,schema_sha256=encoder.fingerprint,update=last_update,steps=steps)
     def heartbeat(**changes):
         status.update(changes,updated_at=timestamp(),elapsed_seconds=elapsed_prior+time.perf_counter()-started);write_heartbeat(run_dir/'status.json',status)
@@ -346,6 +351,7 @@ def train(config,run_dir,resume=None,stop_at=None):
                 steps+=len(batch['states'])
                 for t,episode in batch['episodes']:
                     (midwindow if episode.get('origin')=='curriculum' else window).append(episode)
+                    if mixed:mixed_window.append(episode)
                     log(dict(type='episode',update=update,steps=steps-len(batch['states'])+t*config['num_envs'],**episode))
                 policy_lag=policy_version-batch['behavior_version']
                 optimizer_lag=optimizer_steps_total-batch['behavior_optimizer_steps']
@@ -504,6 +510,14 @@ def train(config,run_dir,resume=None,stop_at=None):
             rollout_cache=None
             record.update(train_origin='normal',curriculum_stats=episode_stats(list(midwindow)),
                           curriculum_reset_probability=config.get('state_curriculum',{}).get('probability',0) if config.get('state_curriculum') else 0)
+            if mixed:
+                record['mixed_courses']=breakdown(mixed_window,batch['course_steps'])
+                assert sum(g['decisions'] for g in record['mixed_courses'].values())==sample_count
+                assert record['mixed_courses']['normal']['decisions']==origin_steps.get('normal',0)
+            if (config.get('state_curriculum') or {}).get('mode')=='cash-v1':
+                starts=[e for e in midwindow if 'pressure_paid' in e]
+                record['pressure_next_rent']=sum(e['pressure_paid'] for e in starts)/len(starts) if starts else None
+                record['pressure_episodes']=len(starts)
             record.update(origin_decisions=dict(origin_steps),decision_entropy={k:dict(samples=z[0],entropy=z[1]/z[0],normalized_entropy=z[2]/z[0],pmax_over_99=z[3]/z[0]) for k,z in decision_entropy.items()})
             record.update(board_choices=board_choices,board_opportunities=board_opportunities,board_skips=board_skips,board_choice_rate=board_choices/max(1,board_opportunities))
             record.update(toggle_choices=toggle_choices,toggle_opportunities=toggle_opportunities,

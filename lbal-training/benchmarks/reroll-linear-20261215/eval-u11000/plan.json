@@ -1,0 +1,15 @@
+{
+  "checkpoint": "928ec3801364e262aed3b77934189239d1c696e13e72f12a490f5eda42899e7c",
+  "fit": "2ac8957795fc2b897642e2a4146f7f027c6bc57e4ef9d48c91cd4cbb73706355",
+  "script": "3da9f9da8e0141246d9c5d2d207d3a52f565ab0d7cdbcf77f4660d90683c41fe",
+  "hand": "808a77806952fbc11a792bc708f5b1ed8074b0149421af6857e58503b0d256ce",
+  "seed": 190531,
+  "offset": 85000000000,
+  "batch": 16,
+  "arms": [
+    "original",
+    "hand",
+    "formula",
+    "adjusted"
+  ]
+}

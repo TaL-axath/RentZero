@@ -1,0 +1,17 @@
+{
+  "policy": "4af22df908401ef7c4c56a90876f809c3d72dc79708ed31067f4577afdcb254a",
+  "script": "808a77806952fbc11a792bc708f5b1ed8074b0149421af6857e58503b0d256ce",
+  "seed": 241208,
+  "batch": 8,
+  "arms": [
+    "original",
+    "no_remove",
+    "no_roll",
+    "neither",
+    "math_remove",
+    "math_roll",
+    "math_both"
+  ],
+  "offset": 84000000000,
+  "environment": "3875ccf0ec3c1d3f3b1259bc354683990d8247123df07d59dda9e1e17dc1bb7f"
+}

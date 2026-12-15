@@ -22,6 +22,7 @@ def collect(config,model,encoder,device,actors,observations,plan,entropy_coeffic
     entropy_coefficients=[]
     packing_seconds=inference_seconds=actor_seconds=0.
     decision_entropy=defaultdict(lambda: [0,0.,0.,0]);origin_steps=defaultdict(int)
+    course_steps=defaultdict(int) if (config.get('state_curriculum') or {}).get('mode')=='mixed-v1' else None
     toggle_choices=0;toggle_opportunities=0;item_use_choices=0;toggle_enable_choices=0;toggle_probability_sum=0.
     board_choices=0;board_opportunities=0;board_skips=0
     specialist_stats={}
@@ -109,6 +110,9 @@ def collect(config,model,encoder,device,actors,observations,plan,entropy_coeffic
             for before,r in zip(observations,rows)])
         for before,row in zip(observations,rows):
             origin_steps[before['summary'].get('origin','normal')]+=1
+            if course_steps is not None:
+                bucket=before['summary'].get('curriculum_bucket') or 'normal'
+                course_steps[bucket.partition(':')[0]]+=1
             if row['episode']:
                 episodes.append((t,row['episode']));new_episodes+=1
                 spins+=max(0,row['episode']['spins']-before['summary']['spins'])
@@ -136,4 +140,4 @@ def collect(config,model,encoder,device,actors,observations,plan,entropy_coeffic
         board_choices=sum(x['played'] for x in specialist_stats.values())
         board_skips=sum(x['skipped'] for x in specialist_stats.values())
         board_opportunities=board_choices+board_skips
-    return {'states':states,'removal_by_size':removal_stats,'draft_by_size':draft_stats,'old_policy':old_policy,'action_rows':action_rows,'logps':logps,'value_rows':value_rows,'reward_rows':reward_rows,'done_rows':done_rows,'results':results,'new_episodes':new_episodes,'spins':spins,'entropy_coefficients':entropy_coefficients,'packing_seconds':packing_seconds,'inference_seconds':inference_seconds,'actor_seconds':actor_seconds,'decision_entropy':decision_entropy,'origin_steps':origin_steps,'toggle_choices':toggle_choices,'toggle_opportunities':toggle_opportunities,'item_use_choices':item_use_choices,'toggle_enable_choices':toggle_enable_choices,'toggle_probability_sum':toggle_probability_sum,'board_by_item':specialist_stats,'board_choices':board_choices,'board_opportunities':board_opportunities,'board_skips':board_skips,'last_values':last_values,'episodes':episodes,'collection_seconds':collection_seconds},observations
+    return {'states':states,'removal_by_size':removal_stats,'draft_by_size':draft_stats,'old_policy':old_policy,'action_rows':action_rows,'logps':logps,'value_rows':value_rows,'reward_rows':reward_rows,'done_rows':done_rows,'results':results,'new_episodes':new_episodes,'spins':spins,'entropy_coefficients':entropy_coefficients,'packing_seconds':packing_seconds,'inference_seconds':inference_seconds,'actor_seconds':actor_seconds,'decision_entropy':decision_entropy,'origin_steps':origin_steps,'course_steps':course_steps,'toggle_choices':toggle_choices,'toggle_opportunities':toggle_opportunities,'item_use_choices':item_use_choices,'toggle_enable_choices':toggle_enable_choices,'toggle_probability_sum':toggle_probability_sum,'board_by_item':specialist_stats,'board_choices':board_choices,'board_opportunities':board_opportunities,'board_skips':board_skips,'last_values':last_values,'episodes':episodes,'collection_seconds':collection_seconds},observations

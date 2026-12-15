@@ -97,12 +97,16 @@ class Actor:
 
     def reset(self,plan):
         self.control_toggles=set()
+        self.pressure_start=None
+        self.mixed_start=None;self.prefix_labels=None
         self.item_toggles=0;self.item_uses=0
         from exploration_states import maybe_restore
         if maybe_restore(self,plan):
             if self.board_net is not None and self.obs['phase']=='board_modify':
                 raise ValueError('Curriculum must start at a main-policy decision')
             self._filter_controls()
+            if self.prefix_labels is not None and self.obs['actions']!=self.prefix_labels:
+                raise ValueError('Restored prefix action mask changed')
             return dict(state=compact(self.encoder,self.obs),summary=self.summary())
         self.episode_origin='normal';self.curriculum_bucket=None;self.future_seed=None
         self.start_rent_paid=0;self.start_spins=0
@@ -118,6 +122,7 @@ class Actor:
         return dict(state=compact(self.encoder,self.obs),summary=self.summary())
     def summary(self):
         return dict({k:self.obs[k] for k in ('phase','floor','coins','rent','rent_paid','spins','spins_left')},
+                    curriculum_bucket=self.curriculum_bucket,
                     origin=self.episode_origin,boss_active=self.obs['boss']['active'],decision_kind='essence_timing' if 'essence_proposal' in self.obs else self.obs['decision_context']['offer_kind'] or 'spin_remove')
     def _filter_controls(self):
         if self.config.get('model',{}).get('item_control_scope'):
@@ -209,6 +214,9 @@ class Actor:
             episode.update(item_toggles=self.item_toggles,item_uses=self.item_uses)
             episode.update(origin=self.episode_origin,start_rent_paid=self.start_rent_paid,start_spins=self.start_spins,
                            curriculum_bucket=self.curriculum_bucket,future_seed=self.future_seed)
+            if self.pressure_start is not None:
+                episode.update(pressure_start=self.pressure_start,pressure_paid=int(self.obs['rent_paid']>self.start_rent_paid))
+            if self.mixed_start is not None:episode['mixed_start']=self.mixed_start
             next_state=self.reset(plan)
         else:next_state=dict(state=compact(self.encoder,self.obs),summary=self.summary())
         result=dict(next_state,rewards=rewards,done=done,episode=episode,income=first_income,rent_event=rent_event)

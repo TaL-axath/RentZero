@@ -1,0 +1,25 @@
+{
+  "extends": "ppo_f20_stable_slope.json",
+  "name": "f20-pressure-u10983-20261215",
+  "experiment": {
+    "name": "cash-v1",
+    "source_run": "f20-stable-u10200-20261215",
+    "source_update": 10983
+  },
+  "parent_sha256": "4af22df908401ef7c4c56a90876f809c3d72dc79708ed31067f4577afdcb254a",
+  "environment_seed_offset": 83000000000,
+  "state_curriculum": {
+    "mode": "cash-v1",
+    "probability": 0.2,
+    "path": "runs/f20-pressure-u10983-20261215/pressure.pkl",
+    "sha256": "45adb823f256f6ce8903ce8accfc9e5ca6e6df884f509af4fd99a07d5d47812c",
+    "bucket_weights": {
+      "remove-early": 1,
+      "remove-late": 1,
+      "remove-middle": 1,
+      "roll-early": 1,
+      "roll-late": 1,
+      "roll-middle": 1
+    }
+  }
+}
