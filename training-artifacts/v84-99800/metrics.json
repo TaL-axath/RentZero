@@ -1,0 +1,131 @@
+{
+  "format": "rentzero-v2.4-joint-99800-v1",
+  "base_update": 11750,
+  "control_games": 89900,
+  "schema_sha256": "f19ee52c083c3165040eeadbb49271b1d71d9cbe575e417a2138f295343b2a31",
+  "source_sha256": {
+    "base": "e30ca97c1dc3f8e706392b8dcf95f4d7d67f70549d405e8fda80cec87cc930dd",
+    "menu": "aeb85809a7db03b48ad15663f903d0c515f662448d60c1150ec4e8e51b534c76",
+    "control": "61afea0958ad85cdfea594132e4fb3bfc022017c70cab3be2553b218e3075846"
+  },
+  "sha256": "cbe112a7a6159708becae8ce7e27b6025424bb2dc711426e04e7f555f4844768",
+  "bytes": 91228551,
+  "menu_games": 99800,
+  "board": {
+    "version": "board-delta-v1",
+    "step": 1950,
+    "sha256": "dd4585f96335f0834d2717e4bb9088b4ef554e10491b800b79783844572dbd2a"
+  },
+  "spec": {
+    "width": 256,
+    "layers": 8,
+    "heads": 8,
+    "ff": 1024,
+    "edge_layers": [
+      0,
+      4
+    ],
+    "version": "rentzero-v2.4",
+    "dual": true,
+    "hierarchy": true,
+    "income_policy": true
+  },
+  "examples": 12661663,
+  "control_examples": 2155076,
+  "menu": {
+    "n": 13135,
+    "acc": 87.674,
+    "ce": 0.3234,
+    "boss": 89.418,
+    "small": 89.863,
+    "late": 85.969,
+    "regular": 88.27,
+    "after_rent": 85.985,
+    "item": 86.524,
+    "essence": 85.35,
+    "reroll": 80.645
+  },
+  "control": {
+    "n": 2364,
+    "acc": 88.832,
+    "ce": 0.36152,
+    "boss": 82.192,
+    "small": 99.817,
+    "late": 80.181,
+    "remove_recall": 91.403,
+    "remove_exact": 74.774,
+    "spin": 97.23,
+    "teacher": 37.394,
+    "rate": 35.914,
+    "small_teacher": 0.549,
+    "small_rate": 0.366
+  },
+  "fixed_natural_f20": {
+    "menu": {
+      "name": "选牌",
+      "games": 99800,
+      "n": 256,
+      "wins": 182,
+      "boss": 200,
+      "deaths": [
+        0,
+        1,
+        0,
+        2,
+        2,
+        8,
+        6,
+        10,
+        14,
+        11,
+        1,
+        1,
+        18
+      ],
+      "small_rate": 51.06990014265335,
+      "counts": {
+        "large": 2196,
+        "large_remove": 1846,
+        "small": 701,
+        "small_remove": 358
+      },
+      "time": "2026-12-22 20:37:24"
+    },
+    "joint": {
+      "name": "选牌 + 移除",
+      "games": 99800,
+      "n": 256,
+      "wins": 193,
+      "boss": 201,
+      "deaths": [
+        0,
+        1,
+        0,
+        3,
+        5,
+        18,
+        2,
+        1,
+        10,
+        10,
+        3,
+        2,
+        8
+      ],
+      "small_rate": 0.9863013698630136,
+      "counts": {
+        "large": 6120,
+        "large_remove": 2061,
+        "small": 1825,
+        "small_remove": 18
+      },
+      "time": "2026-12-22 20:38:23"
+    }
+  },
+  "same_state_check": {
+    "menu": 30944,
+    "base": 9728,
+    "control": 7994,
+    "different_actions": 0
+  }
+}

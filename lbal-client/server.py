@@ -51,6 +51,15 @@ def serve_game(server, exe, pid):
 
 @torch.inference_mode()
 def advice(model,encoder,net,o,names,estimates=None):
+    joint = hasattr(model,'decide')
+    if joint:
+        # Match the evaluated ensemble. In particular toggles must not change the encoder input.
+        actions=[a for a in o['actions'] if not a.startswith('toggle:')]
+        if not actions:raise ValueError('当前没有支持的操作')
+        o=dict(o,actions=actions)
+        if o['phase']=='choose_item':
+            ctx=o['decision_context']
+            o=dict(o,decision_context=dict(ctx,offer_source='effect'))
     legal=o['actions']
     info={}
     if o['phase']=='board_modify' and net is not None:
@@ -69,6 +78,21 @@ def advice(model,encoder,net,o,names,estimates=None):
     if info.get('deterministic'):
         preferred=move if gain>0 else 'board_skip'
         probs={preferred:1.0}
+    elif joint:
+        state=compact(encoder,o)
+        ix,_,prob,route=model.decide([state],probabilities=True)[0]
+        preferred=state['action_labels'][ix]
+        probs=dict(zip(state['action_labels'],prob,strict=True))
+        if estimates is not None:
+            # The imitation heads were frozen while their backbones changed.
+            # Keep the original, unmodified model's forecast as a labelled reference only.
+            base=model.models['base']
+            b=tensor_batch(encoder,[state],'cpu')
+            _,_,after=base(b)
+            prediction=base.forecast(after[0,ix].float()).sigmoid()
+            estimates.update(win=float(prediction[4]),reference='u11750')
+            if o['rent_paid']<12 and not o['boss']['active'] and o.get('rent'):
+                estimates['rent']=float(prediction[0])
     else:
         state=compact(encoder,o)
         b=tensor_batch(encoder,[state],'cpu',compact_actions=True)
@@ -102,12 +126,19 @@ def main():
     torch.set_num_threads(2);blob=torch.load(checkpoint,map_location='cpu',weights_only=True);encoder=StateEncoder()
     if blob['schema_sha256']!=encoder.fingerprint or manifest['update']!=blob['update']:
         raise RuntimeError('Client schema or version mismatch')
-    net=controller(blob['config']) if blob['config'].get('board_specialist') else None
-    encoder.relation_features=bool(blob['config']['model'].get('relation_dim'))
-    encoder.economic_features=bool(blob['config']['model'].get('economic_dim'))
-    encoder.array_only=True;encoder.direct_arrays=True
-    model=PolicyValueNet(encoder,blob['config']['model']).eval();model.load_state_dict(blob['model'])
     metadata=dict(update=blob['update'],sha256=digest,schema_sha256=encoder.fingerprint,model_config=blob['config']['model'],policy='fixed',device='cpu')
+    if 'policies' in blob:
+        from v84_joint import Joint
+        model=Joint(blob)
+        encoder,net=model.encoder,model.board
+        metadata.update(edition='V84 · 99,800',format=blob['format'],base_update=blob['base_update'],
+                        controls='removal_and_active_use',item_toggles=False)
+    else:
+        net=controller(blob['config']) if blob['config'].get('board_specialist') else None
+        encoder.relation_features=bool(blob['config']['model'].get('relation_dim'))
+        encoder.economic_features=bool(blob['config']['model'].get('economic_dim'))
+        encoder.array_only=True;encoder.direct_arrays=True
+        model=PolicyValueNet(encoder,blob['config']['model']).eval();model.load_state_dict(blob['model'])
     if net is not None:metadata['board_specialist']=blob['config']['board_specialist']
     class Handler(BaseHTTPRequestHandler):
         timeout=4

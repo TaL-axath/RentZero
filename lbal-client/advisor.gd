@@ -242,7 +242,8 @@ func display_actions(data):
 	var estimates = data.get("estimates", {})
 	if estimates.has("win"):
 		var rent = "本期交租 ≈ %.1f%%   ·   " % (100.0*float(estimates.rent)) if estimates.has("rent") else ""
-		forecast_line.text = rent + "整局通关 ≈ %.1f%%" % (100.0*float(estimates.win))
+		var ref_label = "旧策略参考 · " if estimates.has("reference") else ""
+		forecast_line.text = ref_label + rent + "整局通关 ≈ %.1f%%" % (100.0*float(estimates.win))
 		forecast_line.visible = hints_enabled
 	var pop = main.get_node("Pop-up Sprite/Pop-up")
 	var menu = main.get_node("Menus").buttons_menu
@@ -302,7 +303,7 @@ func display_actions(data):
 		add_badge(menu.removal_button,"%.1f%%" % (100.0*removal_probability),false,recommend_removal,true)
 	if removal_open:
 		content.add_text("不移除（旋转）：%.1f%%" % (100.0*spin_probability))
-	caption.text = "RentZero · u%d · %s" % [int(data.update),"棋盘 / 物品操作" if controls_open else "多候选选择建议" if choice_prompt_open else "移除建议" if removal_open else "策略概率 / F6"]
+	caption.text = "RentZero · %s · %s" % [data.get("edition","u%d" % int(data.update)),"棋盘 / 物品操作" if controls_open else "多候选选择建议" if choice_prompt_open else "移除建议" if removal_open else "策略概率 / F6"]
 	panel.rect_size = Vector2.ZERO
 	position_badges()
 
@@ -392,7 +393,7 @@ func response(result, code, _headers, bytes):
 		show_message("模型版本不匹配，请检查本地服务。")
 		return
 	last_response = data
-	caption.text = "RentZero · 固定 u" + str(int(data.get("update", 0)))
+	caption.text = "RentZero · 固定 " + str(data.get("edition","u" + str(int(data.get("update", 0)))))
 	if data.get("status") != "ready":
 		show_message(data.get("error", "当前界面无需模型建议。"))
 		return

@@ -20,6 +20,10 @@ def main():
     if (target/'model/best.pt').exists():
         raise SystemExit('Choose a new deployment directory; existing frozen models are never overwritten.')
     checkpoint = torch.load(args.checkpoint, map_location='cpu', weights_only=True)
+    if 'policies' in checkpoint:
+        sys.path.insert(0,str(source.parent/'lbal-training'))
+        from v84_joint import Joint
+        Joint(checkpoint)
     (target/'model').mkdir(parents=True, exist_ok=True)
     shutil.copy2(args.checkpoint, target/'model/best.pt')
     digest = hashlib.sha256((target/'model/best.pt').read_bytes()).hexdigest()
@@ -27,6 +31,10 @@ def main():
                     source=str(args.checkpoint.resolve()))
     if checkpoint['config'].get('board_specialist'):
         manifest['board_specialist'] = checkpoint['config']['board_specialist']
+    if 'policies' in checkpoint:
+        for field in ('format','schema_sha256','base_update','control_games'):
+            manifest[field] = checkpoint[field]
+        manifest.update(edition='V84 · 99,800', item_toggles=False, automatic_updates=False)
     (target/'model/manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf8')
     for name in ('advisor.gd','adapter.py','server.py','launch.ps1','launch.cmd','README.md',
                  'decision_recorder.gd','export_records.py','export-records.cmd','export-records.ps1',
